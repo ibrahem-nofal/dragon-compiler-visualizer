@@ -212,6 +212,15 @@ export function tokenize(source: string): LexResult {
         column: startCol,
         startOffset,
         endOffset: pos,
+        role:
+          category === 'type'
+            ? 'type'
+            : category === 'keyword'
+              ? 'keyword'
+              : category === 'bool'
+                ? 'literal'
+                : 'reference',
+        declaredType: category === 'type' ? lexeme : undefined,
       };
       tokens.push(token);
       lexSteps.push({

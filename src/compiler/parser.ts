@@ -179,6 +179,8 @@ export function parse(allTokens: Token[]): ParseResult {
       tok.symbolId = existingLocal.id;
       tok.attribute = `sym#${existingLocal.id}`;
       tok.attributeShort = String(existingLocal.id);
+      tok.role = 'declaration';
+      tok.declaredType = existingLocal.dataType;
       recordSymbolEvent({
         kind: 'reference',
         symbolId: existingLocal.id,
@@ -209,6 +211,8 @@ export function parse(allTokens: Token[]): ParseResult {
     tok.symbolId = entry.id;
     tok.attribute = `sym#${entry.id}`;
     tok.attributeShort = String(entry.id);
+    tok.role = 'declaration';
+    tok.declaredType = dataType;
     recordSymbolEvent({
       kind: outer ? 'shadow' : 'declare',
       symbolId: entry.id,
@@ -231,6 +235,8 @@ export function parse(allTokens: Token[]): ParseResult {
       tok.symbolId = found.id;
       tok.attribute = `sym#${found.id}`;
       tok.attributeShort = String(found.id);
+      tok.role = 'reference';
+      tok.declaredType = found.dataType;
       recordSymbolEvent({
         kind: 'reference',
         symbolId: found.id,
@@ -263,6 +269,8 @@ export function parse(allTokens: Token[]): ParseResult {
     tok.symbolId = entry.id;
     tok.attribute = `sym#${entry.id}`;
     tok.attributeShort = String(entry.id);
+    tok.role = 'reference';
+    tok.declaredType = 'implicit';
     recordSymbolEvent(
       {
         kind: 'implicit',
