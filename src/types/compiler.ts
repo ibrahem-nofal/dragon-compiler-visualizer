@@ -92,6 +92,22 @@ export interface AstNode {
   token?: Token;
 }
 
+export interface SymbolEvent {
+  step: number;
+  kind: 'enter-scope' | 'exit-scope' | 'declare' | 'shadow' | 'reference' | 'implicit';
+  scopeId: number;
+  scopeName: string;
+  parentScopeName: string | null;
+  activeScopeIds: number[]; // scope stack active at this moment
+  visibleSymbolIds: number[]; // symbol IDs declared/created up to this step
+  symbolId?: number;
+  lexeme?: string;
+  dataType?: string;
+  shadowedSymbolId?: number;
+  line: number;
+  description: string;
+}
+
 export interface DerivationStep {
   step: number;
   nonTerminal: string;
@@ -99,6 +115,7 @@ export interface DerivationStep {
   lookahead: string; // current lookahead lexeme
   lookaheadLine: number;
   sententialForm: string; // leftmost sentential form after applying rule
+  nodeId?: string; // linked ParseNode id
   note?: string;
 }
 
@@ -129,6 +146,7 @@ export interface CompileResult {
   lexSteps: LexStep[];
   symbols: SymbolEntry[];
   scopes: ScopeEnv[];
+  symbolEvents: SymbolEvent[];
   parseTree: ParseNode | null;
   ast: AstNode | null;
   derivation: DerivationStep[];

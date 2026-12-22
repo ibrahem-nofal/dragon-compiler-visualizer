@@ -21,6 +21,8 @@ export default function App() {
   const [syntaxHighlightRange, setSyntaxHighlightRange] = useState<{ start: number; end: number } | null>(null);
   const [stepMode, setStepMode] = useState(false);
   const [activeLexStep, setActiveLexStep] = useState(0);
+  const [activeSymbolStep, setActiveSymbolStep] = useState(0);
+  const [activeSyntaxStep, setActiveSyntaxStep] = useState(0);
 
   const result = useMemo(() => compileSource(source), [source]);
 
@@ -53,6 +55,8 @@ export default function App() {
     setHoveredToken(null);
     setSyntaxHighlightRange(null);
     setActiveLexStep(0);
+    setActiveSymbolStep(0);
+    setActiveSyntaxStep(0);
   };
 
   const handleChangeSource = (value: string) => {
@@ -61,24 +65,57 @@ export default function App() {
     setHoveredToken(null);
     setSyntaxHighlightRange(null);
     setActiveLexStep(0);
+    setActiveSymbolStep(0);
+    setActiveSyntaxStep(0);
   };
 
   const handleRunAll = () => {
-    setStepMode(false);
+    setStepMode(true);
+    setActiveLexStep(0);
+    setActiveSymbolStep(0);
+    setActiveSyntaxStep(0);
     setSyntaxHighlightRange(null);
-    setActivePhase('pipeline');
+    setActivePhase('lexical');
   };
 
   const handleStepForward = () => {
-    if (activePhase === 'lexical' && stepMode) {
+    if (!stepMode) {
+      setStepMode(true);
+      setActiveLexStep(0);
+      setActiveSymbolStep(0);
+      setActiveSyntaxStep(0);
+      return;
+    }
+
+    if (activePhase === 'lexical') {
       if (activeLexStep < result.lexSteps.length - 1) {
         setActiveLexStep((s) => s + 1);
       } else {
-        setStepMode(false);
         setActivePhase('symbol');
+        setActiveSymbolStep(0);
       }
       return;
     }
+
+    if (activePhase === 'symbol') {
+      if (activeSymbolStep < result.symbolEvents.length - 1) {
+        setActiveSymbolStep((s) => s + 1);
+      } else {
+        setActivePhase('syntax');
+        setActiveSyntaxStep(0);
+      }
+      return;
+    }
+
+    if (activePhase === 'syntax') {
+      if (activeSyntaxStep < result.derivation.length - 1) {
+        setActiveSyntaxStep((s) => s + 1);
+      } else {
+        setActivePhase('pipeline');
+      }
+      return;
+    }
+
     const idx = PHASE_ORDER.indexOf(activePhase);
     const nextIdx = (idx + 1) % PHASE_ORDER.length;
     setActivePhase(PHASE_ORDER[nextIdx]);
@@ -90,6 +127,8 @@ export default function App() {
     setActivePhase('lexical');
     setStepMode(false);
     setActiveLexStep(0);
+    setActiveSymbolStep(0);
+    setActiveSyntaxStep(0);
     setHoveredToken(null);
     setSyntaxHighlightRange(null);
   };
@@ -151,7 +190,18 @@ export default function App() {
             />
           )}
           {activePhase === 'symbol' && (
-            <SymbolTableView symbols={result.symbols} scopes={result.scopes} />
+            <SymbolTableView
+              symbols={result.symbols}
+              scopes={result.scopes}
+              symbolEvents={result.symbolEvents}
+              stepMode={stepMode}
+              onToggleStepMode={(enabled) => {
+                setStepMode(enabled);
+                setActiveSymbolStep(0);
+              }}
+              activeStep={activeSymbolStep}
+              onChangeStep={setActiveSymbolStep}
+            />
           )}
           {activePhase === 'syntax' && (
             <SyntaxView
@@ -160,6 +210,13 @@ export default function App() {
               derivation={result.derivation}
               tokens={result.tokens}
               onHighlightRange={setSyntaxHighlightRange}
+              stepMode={stepMode}
+              onToggleStepMode={(enabled) => {
+                setStepMode(enabled);
+                setActiveSyntaxStep(0);
+              }}
+              activeStep={activeSyntaxStep}
+              onChangeStep={setActiveSyntaxStep}
             />
           )}
           {activePhase === 'pipeline' && (

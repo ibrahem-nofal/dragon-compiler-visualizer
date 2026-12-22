@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BookOpen,
   GitFork,
@@ -6,9 +6,14 @@ import {
   Maximize2,
   ZoomIn,
   ZoomOut,
+  ChevronLeft,
   ChevronRight,
   ChevronDown,
   ScrollText,
+  Eye,
+  Play,
+  Pause,
+  RotateCcw,
 } from 'lucide-react';
 import { AstNode, DerivationStep, ParseNode, Token } from '../types/compiler';
 import { LEFT_RECURSIVE_GRAMMAR, LL1_GRAMMAR } from '../compiler/presets';
@@ -19,6 +24,10 @@ interface SyntaxViewProps {
   derivation: DerivationStep[];
   tokens: Token[];
   onHighlightRange: (range: { start: number; end: number } | null) => void;
+  stepMode: boolean;
+  onToggleStepMode: (enabled: boolean) => void;
+  activeStep: number;
+  onChangeStep: (step: number) => void;
 }
 
 type TreeMode = 'cst' | 'ast';
@@ -147,12 +156,42 @@ export function SyntaxView({
   derivation,
   tokens,
   onHighlightRange,
+  stepMode,
+  onToggleStepMode,
+  activeStep,
+  onChangeStep,
 }: SyntaxViewProps) {
   const [treeMode, setTreeMode] = useState<TreeMode>('cst');
   const [subTab, setSubTab] = useState<SubTab>('tree');
   const [grammarMode, setGrammarMode] = useState<'ll1' | 'leftrec'>('ll1');
   const [collapsed, setCollapsed] = useState<Set<string>>(new Set());
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+
+  const clampedStep = Math.max(0, Math.min(activeStep, Math.max(0, derivation.length - 1)));
+  const currentDeriv = stepMode && derivation.length > 0 ? derivation[clampedStep] : null;
+
+  useEffect(() => {
+    if (!isPlaying || !stepMode) return;
+    if (clampedStep >= derivation.length - 1) {
+      setIsPlaying(false);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      onChangeStep(clampedStep + 1);
+    }, 650);
+    return () => window.clearTimeout(timer);
+  }, [isPlaying, stepMode, clampedStep, derivation.length, onChangeStep]);
+
+  const revealedNodeIds = useMemo(() => {
+    if (!stepMode || derivation.length === 0) return null;
+    const s = new Set<string>();
+    for (let i = 0; i <= clampedStep; i++) {
+      const id = derivation[i]?.nodeId;
+      if (id) s.add(id);
+    }
+    return s;
+  }, [stepMode, derivation, clampedStep]);
 
   // Pan & Zoom state
   const [zoom, setZoom] = useState(0.92);
@@ -346,6 +385,22 @@ export function SyntaxView({
               </button>
             </div>
 
+            <button
+              onClick={() => {
+                setIsPlaying(false);
+                onToggleStepMode(!stepMode);
+              }}
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+                stepMode
+                  ? 'bg-blue-500/20 border-blue-500/40 text-blue-200'
+                  : 'bg-slate-800/70 border-slate-700/70 text-slate-300 hover:bg-slate-800'
+              }`}
+              title="Step through tree derivation node by node"
+            >
+              <Eye className="w-3.5 h-3.5" />
+              Step Tree
+            </button>
+
             <div className="flex items-center gap-0.5 bg-slate-900/80 border border-slate-800 rounded-lg p-0.5">
               <button
                 onClick={() => setZoom((z) => Math.max(0.35, z - 0.12))}
@@ -379,6 +434,85 @@ export function SyntaxView({
       {/* Main Content */}
       {subTab === 'tree' && (
         <div className="flex-1 flex flex-col overflow-hidden relative">
+          {/* Step-by-Step Tree Builder Bar */}
+          {stepMode && currentDeriv && (
+            <div className="shrink-0 px-4 py-2.5 border-b border-blue-500/30 bg-[#0d1424] space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2 text-xs min-w-0">
+                  <span className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/35">
+                    Step {currentDeriv.step}/{derivation.length}
+                  </span>
+                  <span className="font-mono text-emerald-300 font-semibold">{currentDeriv.production}</span>
+                  <span className="text-slate-400 text-[11px]">
+                    lookahead:{' '}
+                    <code className="font-mono text-sky-300 bg-slate-900 px-1.5 py-0.5 rounded border border-slate-800">
+                      {currentDeriv.lookahead}
+                    </code>
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-1 shrink-0">
+                  <button
+                    onClick={() => {
+                      setIsPlaying(false);
+                      onChangeStep(0);
+                    }}
+                    className="p-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer"
+                    title="Restart tree trace"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    onClick={() => {
+                      setIsPlaying(false);
+                      onChangeStep(Math.max(0, clampedStep - 1));
+                    }}
+                    disabled={clampedStep === 0}
+                    className="p-1 rounded-md bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 cursor-pointer"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    onClick={() => {
+                      if (clampedStep >= derivation.length - 1) onChangeStep(0);
+                      setIsPlaying((p) => !p);
+                    }}
+                    className="flex items-center gap-1 px-2 py-1 rounded-md bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-medium cursor-pointer"
+                  >
+                    {isPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3 fill-current" />}
+                    {isPlaying ? 'Pause' : 'Play'}
+                  </button>
+                  <button
+                    onClick={() => {
+                      setIsPlaying(false);
+                      onChangeStep(Math.min(derivation.length - 1, clampedStep + 1));
+                    }}
+                    disabled={clampedStep >= derivation.length - 1}
+                    className="p-1 rounded-md bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 cursor-pointer"
+                  >
+                    <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+              <div className="flex items-center gap-3">
+                <input
+                  type="range"
+                  min={0}
+                  max={Math.max(0, derivation.length - 1)}
+                  value={clampedStep}
+                  onChange={(e) => {
+                    setIsPlaying(false);
+                    onChangeStep(Number(e.target.value));
+                  }}
+                  className="flex-1 accent-emerald-400 h-1.5 cursor-pointer"
+                />
+                <span className="font-mono text-[10px] text-slate-400 truncate max-w-[300px]">
+                  ⇒ {currentDeriv.sententialForm}
+                </span>
+              </div>
+            </div>
+          )}
+
           {/* Selected Node Inspector Strip */}
           {selectedNode && (
             <div className="shrink-0 px-4 py-2 border-b border-emerald-500/25 bg-emerald-950/20 flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -435,18 +569,25 @@ export function SyntaxView({
 
                   {/* Nodes */}
                   {nodes.map((node) => {
-                    const isSelected = selectedNodeId === node.id;
+                    const isSelected = selectedNodeId === node.id || currentDeriv?.nodeId === node.id;
+                    const isRevealed =
+                      !revealedNodeIds ||
+                      treeMode === 'ast' ||
+                      node.kind === 'terminal' ||
+                      node.kind === 'epsilon' ||
+                      revealedNodeIds.has(node.id);
                     const colors = getNodeColors(node, isSelected);
                     const centerX = node.x + node.width / 2;
                     return (
                       <g
                         key={node.id}
                         transform={`translate(${node.x}, ${node.y - NODE_HEIGHT / 2})`}
+                        opacity={isRevealed ? 1 : 0.18}
                         onClick={(e) => {
                           e.stopPropagation();
                           handleSelectNode(node);
                         }}
-                        className="cursor-pointer"
+                        className="cursor-pointer transition-opacity"
                       >
                         <rect
                           width={node.width}

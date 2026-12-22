@@ -5,6 +5,7 @@ import {
   ParseNode,
   ScopeEnv,
   SymbolEntry,
+  SymbolEvent,
   Token,
 } from '../types/compiler';
 
@@ -51,6 +52,7 @@ export interface ParseResult {
   derivation: DerivationStep[];
   symbols: SymbolEntry[];
   scopes: ScopeEnv[];
+  symbolEvents: SymbolEvent[];
   diagnostics: Diagnostic[];
 }
 
@@ -67,12 +69,14 @@ export function parse(allTokens: Token[]): ParseResult {
   const diagnostics: Diagnostic[] = [];
   const derivation: DerivationStep[] = [];
   const symbols: SymbolEntry[] = [];
+  const symbolEvents: SymbolEvent[] = [];
   const envs: Env[] = [];
+  let symEventStep = 1;
 
   // Sentential form tracking for leftmost derivation
   let sentential: string[] = ['program'];
 
-  const recordDerivation = (nonTerminal: string, rhsTokens: string[], production: string, note?: string) => {
+  const recordDerivation = (nonTerminal: string, rhsTokens: string[], production: string, note?: string): DerivationStep => {
     const la = peek();
     // Replace leftmost occurrence of nonTerminal
     const idx = sentential.indexOf(nonTerminal);
@@ -82,7 +86,7 @@ export function parse(allTokens: Token[]): ParseResult {
     }
     const form = sentential.length > 0 ? sentential.join(' ') : 'ε';
     const compactForm = form.length > 96 ? form.slice(0, 93) + ' ...' : form;
-    derivation.push({
+    const stepObj: DerivationStep = {
       step: derivStep++,
       nonTerminal,
       production,
@@ -90,23 +94,69 @@ export function parse(allTokens: Token[]): ParseResult {
       lookaheadLine: la.line,
       sententialForm: compactForm,
       note,
-    });
+    };
+    derivation.push(stepObj);
+    return stepObj;
   };
 
   // Scope setup
   const globalEnv = new Env(scopeCounter++, 'Global', null, allTokens[0]?.line ?? 1);
   envs.push(globalEnv);
   let currentEnv: Env = globalEnv;
+  const activeScopeStack: number[] = [globalEnv.id];
+
+  const recordSymbolEvent = (
+    event: Omit<SymbolEvent, 'step' | 'activeScopeIds' | 'visibleSymbolIds' | 'scopeId' | 'scopeName' | 'parentScopeName'>,
+    env: Env = currentEnv,
+  ) => {
+    symbolEvents.push({
+      step: symEventStep++,
+      scopeId: env.id,
+      scopeName: env.name,
+      parentScopeName: env.prev ? env.prev.name : null,
+      activeScopeIds: [...activeScopeStack],
+      visibleSymbolIds: symbols.map((s) => s.id),
+      ...event,
+    });
+  };
+
+  recordSymbolEvent(
+    {
+      kind: 'enter-scope',
+      line: globalEnv.startLine,
+      description: 'Initialized Global scope (prev → null)',
+    },
+    globalEnv,
+  );
 
   const pushScope = (line: number): Env => {
     const env = new Env(scopeCounter++, `Block B${blockCounter++}`, currentEnv, line);
     envs.push(env);
     currentEnv = env;
+    activeScopeStack.push(env.id);
+    recordSymbolEvent(
+      {
+        kind: 'enter-scope',
+        line,
+        description: `Entered ${env.name} (prev → ${env.prev ? env.prev.name : 'null'})`,
+      },
+      env,
+    );
     return env;
   };
 
   const popScope = (line: number) => {
-    currentEnv.endLine = line;
+    const exiting = currentEnv;
+    exiting.endLine = line;
+    recordSymbolEvent(
+      {
+        kind: 'exit-scope',
+        line,
+        description: `Exited ${exiting.name}; restored active scope to ${exiting.prev ? exiting.prev.name : 'null'}`,
+      },
+      exiting,
+    );
+    if (activeScopeStack.length > 1) activeScopeStack.pop();
     if (currentEnv.prev) {
       currentEnv = currentEnv.prev;
     }
@@ -129,6 +179,14 @@ export function parse(allTokens: Token[]): ParseResult {
       tok.symbolId = existingLocal.id;
       tok.attribute = `sym#${existingLocal.id}`;
       tok.attributeShort = String(existingLocal.id);
+      recordSymbolEvent({
+        kind: 'reference',
+        symbolId: existingLocal.id,
+        lexeme: existingLocal.lexeme,
+        dataType: existingLocal.dataType,
+        line: tok.line,
+        description: `Redeclaration warning for '${tok.lexeme}' (sym#${existingLocal.id}) in ${currentEnv.name}`,
+      });
       return existingLocal;
     }
 
@@ -151,6 +209,17 @@ export function parse(allTokens: Token[]): ParseResult {
     tok.symbolId = entry.id;
     tok.attribute = `sym#${entry.id}`;
     tok.attributeShort = String(entry.id);
+    recordSymbolEvent({
+      kind: outer ? 'shadow' : 'declare',
+      symbolId: entry.id,
+      lexeme: entry.lexeme,
+      dataType: entry.dataType,
+      shadowedSymbolId: outer?.id,
+      line: tok.line,
+      description: outer
+        ? `Declared ${dataType} ${tok.lexeme} (sym#${entry.id}) in ${currentEnv.name} — shadows sym#${outer.id} from ${outer.scopeName}`
+        : `Declared ${dataType} ${tok.lexeme} (sym#${entry.id}) in ${currentEnv.name}`,
+    });
     return entry;
   };
 
@@ -162,6 +231,17 @@ export function parse(allTokens: Token[]): ParseResult {
       tok.symbolId = found.id;
       tok.attribute = `sym#${found.id}`;
       tok.attributeShort = String(found.id);
+      recordSymbolEvent({
+        kind: 'reference',
+        symbolId: found.id,
+        lexeme: found.lexeme,
+        dataType: found.dataType,
+        line: tok.line,
+        description:
+          found.scopeId === currentEnv.id
+            ? `Resolved '${tok.lexeme}' → sym#${found.id} in local ${currentEnv.name}`
+            : `Resolved '${tok.lexeme}' → sym#${found.id} via prev chain (${currentEnv.name} → ${found.scopeName})`,
+      });
       return found;
     }
     // Implicit symbol entry (matches Dragon Book Ch. 1 examples like position = initial + rate * 60;)
@@ -183,6 +263,17 @@ export function parse(allTokens: Token[]): ParseResult {
     tok.symbolId = entry.id;
     tok.attribute = `sym#${entry.id}`;
     tok.attributeShort = String(entry.id);
+    recordSymbolEvent(
+      {
+        kind: 'implicit',
+        symbolId: entry.id,
+        lexeme: entry.lexeme,
+        dataType: entry.dataType,
+        line: tok.line,
+        description: `Inserted implicit identifier '${tok.lexeme}' (sym#${entry.id}) into Global scope`,
+      },
+      globalEnv,
+    );
     return entry;
   };
 
@@ -289,7 +380,7 @@ export function parse(allTokens: Token[]): ParseResult {
 
   const parseProgram = (): { cst: ParseNode; ast: AstNode } => {
     const start = cursor;
-    recordDerivation('program', ['stmts'], 'program → stmts');
+    const dStep = recordDerivation('program', ['stmts'], 'program → stmts');
     const stmtsRes = parseStmts();
     if (peek().category !== 'eof') {
       syntaxError(
@@ -298,6 +389,7 @@ export function parse(allTokens: Token[]): ParseResult {
       );
     }
     const cst = makeNonTerminal('program', 'program → stmts', [stmtsRes.cst], start);
+    dStep.nodeId = cst.id;
     const ast = makeAst('program', 'program', stmtsRes.astList, start, { rule: 'program → stmts' });
     return { cst, ast };
   };
@@ -306,21 +398,23 @@ export function parse(allTokens: Token[]): ParseResult {
     const start = cursor;
     const tok = peek();
     if (isStmtStart(tok)) {
-      recordDerivation('stmts', ['stmt', 'stmts'], 'stmts → stmt stmts');
+      const dStep = recordDerivation('stmts', ['stmt', 'stmts'], 'stmts → stmt stmts');
       const s = parseStmt();
       const rest = parseStmts();
       const cst = makeNonTerminal('stmts', 'stmts → stmt stmts', [s.cst, rest.cst], start);
+      dStep.nodeId = cst.id;
       return { cst, astList: s.ast ? [s.ast, ...rest.astList] : rest.astList };
     }
-    recordDerivation('stmts', ['ε'], 'stmts → ε');
+    const dStep = recordDerivation('stmts', ['ε'], 'stmts → ε');
     const cst = makeNonTerminal('stmts', 'stmts → ε', [makeEpsilon('stmts → ε')], start);
+    dStep.nodeId = cst.id;
     return { cst, astList: [] };
   };
 
   const parseBlock = (): { cst: ParseNode; ast: AstNode } => {
     const start = cursor;
     const openTok = peek();
-    recordDerivation('block', ['{', 'stmts', '}'], 'block → { stmts }', 'Pushes new Env scope');
+    const dStep = recordDerivation('block', ['{', 'stmts', '}'], 'block → { stmts }', 'Pushes new Env scope');
     const openNode = matchLexeme('{');
     const scope = pushScope(openTok.line);
     const body = parseStmts();
@@ -328,6 +422,7 @@ export function parse(allTokens: Token[]): ParseResult {
     const closeNode = matchLexeme('}', 'Add a closing "}" to end this block scope.');
     popScope(closeTok.line);
     const cst = makeNonTerminal('block', 'block → { stmts }', [openNode, body.cst, closeNode], start);
+    dStep.nodeId = cst.id;
     const ast = makeAst('block', 'block', body.astList, start, {
       sublabel: scope.name,
       rule: 'block → { stmts }',
@@ -560,10 +655,11 @@ export function parse(allTokens: Token[]): ParseResult {
   // expr → E expr'
   const parseExpr = (): { cst: ParseNode; ast: AstNode } => {
     const start = cursor;
-    recordDerivation('expr', ['E', "expr'"], "expr → E expr'");
+    const dStep = recordDerivation('expr', ['E', "expr'"], "expr → E expr'");
     const left = parseE();
     const rel = parseExprPrime(left.ast);
     const cst = makeNonTerminal('expr', "expr → E expr'", [left.cst, rel.cst], start);
+    dStep.nodeId = cst.id;
     return { cst, ast: rel.ast };
   };
 
@@ -572,7 +668,7 @@ export function parse(allTokens: Token[]): ParseResult {
     const start = cursor;
     const tok = peek();
     if (tok.category === 'relop') {
-      recordDerivation("expr'", ['relop', 'E'], "expr' → relop E");
+      const dStep = recordDerivation("expr'", ['relop', 'E'], "expr' → relop E");
       const opNode = makeTerminal(tok, `relop (${tok.lexeme})`);
       cursor++;
       const right = parseE();
@@ -580,19 +676,25 @@ export function parse(allTokens: Token[]): ParseResult {
         rule: "expr' → relop E",
         token: tok,
       });
-      return { cst: makeNonTerminal("expr'", "expr' → relop E", [opNode, right.cst], start), ast };
+      const cst = makeNonTerminal("expr'", "expr' → relop E", [opNode, right.cst], start);
+      dStep.nodeId = cst.id;
+      return { cst, ast };
     }
-    recordDerivation("expr'", ['ε'], "expr' → ε");
-    return { cst: makeNonTerminal("expr'", "expr' → ε", [makeEpsilon("expr' → ε")], start), ast: inheritedAst };
+    const dStep = recordDerivation("expr'", ['ε'], "expr' → ε");
+    const cst = makeNonTerminal("expr'", "expr' → ε", [makeEpsilon("expr' → ε")], start);
+    dStep.nodeId = cst.id;
+    return { cst, ast: inheritedAst };
   };
 
   // E → T E'
   const parseE = (): { cst: ParseNode; ast: AstNode } => {
     const start = cursor;
-    recordDerivation('E', ['T', "E'"], "E → T E'");
+    const dStep = recordDerivation('E', ['T', "E'"], "E → T E'");
     const t = parseT();
     const ep = parseEPrime(t.ast);
-    return { cst: makeNonTerminal('E', "E → T E'", [t.cst, ep.cst], start), ast: ep.ast };
+    const cst = makeNonTerminal('E', "E → T E'", [t.cst, ep.cst], start);
+    dStep.nodeId = cst.id;
+    return { cst, ast: ep.ast };
   };
 
   // E' → + T E' | - T E' | ε
@@ -600,7 +702,7 @@ export function parse(allTokens: Token[]): ParseResult {
     const start = cursor;
     const tok = peek();
     if (tok.lexeme === '+' || tok.lexeme === '-') {
-      recordDerivation("E'", [tok.lexeme, 'T', "E'"], `E' → ${tok.lexeme} T E'`);
+      const dStep = recordDerivation("E'", [tok.lexeme, 'T', "E'"], `E' → ${tok.lexeme} T E'`);
       const opNode = makeTerminal(tok);
       cursor++;
       const t = parseT();
@@ -609,22 +711,25 @@ export function parse(allTokens: Token[]): ParseResult {
         token: tok,
       });
       const rest = parseEPrime(combined);
-      return {
-        cst: makeNonTerminal("E'", `E' → ${tok.lexeme} T E'`, [opNode, t.cst, rest.cst], start),
-        ast: rest.ast,
-      };
+      const cst = makeNonTerminal("E'", `E' → ${tok.lexeme} T E'`, [opNode, t.cst, rest.cst], start);
+      dStep.nodeId = cst.id;
+      return { cst, ast: rest.ast };
     }
-    recordDerivation("E'", ['ε'], "E' → ε");
-    return { cst: makeNonTerminal("E'", "E' → ε", [makeEpsilon("E' → ε")], start), ast: inheritedAst };
+    const dStep = recordDerivation("E'", ['ε'], "E' → ε");
+    const cst = makeNonTerminal("E'", "E' → ε", [makeEpsilon("E' → ε")], start);
+    dStep.nodeId = cst.id;
+    return { cst, ast: inheritedAst };
   };
 
   // T → F T'
   const parseT = (): { cst: ParseNode; ast: AstNode } => {
     const start = cursor;
-    recordDerivation('T', ['F', "T'"], "T → F T'");
+    const dStep = recordDerivation('T', ['F', "T'"], "T → F T'");
     const f = parseF();
     const tp = parseTPrime(f.ast);
-    return { cst: makeNonTerminal('T', "T → F T'", [f.cst, tp.cst], start), ast: tp.ast };
+    const cst = makeNonTerminal('T', "T → F T'", [f.cst, tp.cst], start);
+    dStep.nodeId = cst.id;
+    return { cst, ast: tp.ast };
   };
 
   // T' → * F T' | / F T' | ε
@@ -632,7 +737,7 @@ export function parse(allTokens: Token[]): ParseResult {
     const start = cursor;
     const tok = peek();
     if (tok.lexeme === '*' || tok.lexeme === '/') {
-      recordDerivation("T'", [tok.lexeme, 'F', "T'"], `T' → ${tok.lexeme} F T'`);
+      const dStep = recordDerivation("T'", [tok.lexeme, 'F', "T'"], `T' → ${tok.lexeme} F T'`);
       const opNode = makeTerminal(tok);
       cursor++;
       const f = parseF();
@@ -641,13 +746,14 @@ export function parse(allTokens: Token[]): ParseResult {
         token: tok,
       });
       const rest = parseTPrime(combined);
-      return {
-        cst: makeNonTerminal("T'", `T' → ${tok.lexeme} F T'`, [opNode, f.cst, rest.cst], start),
-        ast: rest.ast,
-      };
+      const cst = makeNonTerminal("T'", `T' → ${tok.lexeme} F T'`, [opNode, f.cst, rest.cst], start);
+      dStep.nodeId = cst.id;
+      return { cst, ast: rest.ast };
     }
-    recordDerivation("T'", ['ε'], "T' → ε");
-    return { cst: makeNonTerminal("T'", "T' → ε", [makeEpsilon("T' → ε")], start), ast: inheritedAst };
+    const dStep = recordDerivation("T'", ['ε'], "T' → ε");
+    const cst = makeNonTerminal("T'", "T' → ε", [makeEpsilon("T' → ε")], start);
+    dStep.nodeId = cst.id;
+    return { cst, ast: inheritedAst };
   };
 
   // F → ( expr ) | id | num | float | bool | char
@@ -656,42 +762,50 @@ export function parse(allTokens: Token[]): ParseResult {
     const tok = peek();
 
     if (tok.lexeme === '(') {
-      recordDerivation('F', ['(', 'expr', ')'], 'F → ( expr )');
+      const dStep = recordDerivation('F', ['(', 'expr', ')'], 'F → ( expr )');
       const lp = makeTerminal(tok);
       cursor++;
       const inner = parseExpr();
       const rp = matchLexeme(')', 'Close the parenthesized expression with ")".');
-      return { cst: makeNonTerminal('F', 'F → ( expr )', [lp, inner.cst, rp], start), ast: inner.ast };
+      const cst = makeNonTerminal('F', 'F → ( expr )', [lp, inner.cst, rp], start);
+      dStep.nodeId = cst.id;
+      return { cst, ast: inner.ast };
     }
 
     if (tok.category === 'id') {
-      recordDerivation('F', ['id'], 'F → id');
+      const dStep = recordDerivation('F', ['id'], 'F → id');
       useSymbol(tok);
       const idNode = makeTerminal(tok, `id (${tok.lexeme})`);
       cursor++;
+      const cst = makeNonTerminal('F', 'F → id', [idNode], start);
+      dStep.nodeId = cst.id;
       return {
-        cst: makeNonTerminal('F', 'F → id', [idNode], start),
+        cst,
         ast: makeAst('id', 'leaf', [], start, { sublabel: tok.lexeme, rule: 'F → id', token: tok }),
       };
     }
 
     if (tok.category === 'num' || tok.category === 'float') {
       const label = tok.category === 'float' ? 'float' : 'num';
-      recordDerivation('F', [label], `F → ${label}`);
+      const dStep = recordDerivation('F', [label], `F → ${label}`);
       const numNode = makeTerminal(tok, `${label} (${tok.lexeme})`);
       cursor++;
+      const cst = makeNonTerminal('F', `F → ${label}`, [numNode], start);
+      dStep.nodeId = cst.id;
       return {
-        cst: makeNonTerminal('F', `F → ${label}`, [numNode], start),
+        cst,
         ast: makeAst(label, 'leaf', [], start, { sublabel: tok.lexeme, rule: `F → ${label}`, token: tok }),
       };
     }
 
     if (tok.category === 'bool' || tok.category === 'char') {
-      recordDerivation('F', [tok.lexeme], `F → ${tok.lexeme}`);
+      const dStep = recordDerivation('F', [tok.lexeme], `F → ${tok.lexeme}`);
       const litNode = makeTerminal(tok);
       cursor++;
+      const cst = makeNonTerminal('F', `F → ${tok.lexeme}`, [litNode], start);
+      dStep.nodeId = cst.id;
       return {
-        cst: makeNonTerminal('F', `F → ${tok.lexeme}`, [litNode], start),
+        cst,
         ast: makeAst(tok.category, 'leaf', [], start, { sublabel: tok.lexeme, rule: `F → ${tok.lexeme}`, token: tok }),
       };
     }
@@ -736,6 +850,7 @@ export function parse(allTokens: Token[]): ParseResult {
     derivation,
     symbols,
     scopes,
+    symbolEvents,
     diagnostics,
   };
 }

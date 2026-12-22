@@ -24,6 +24,7 @@ export function compileSource(source: string): CompileResult {
     lexSteps: lexResult.lexSteps,
     symbols: parseResult.symbols,
     scopes: parseResult.scopes,
+    symbolEvents: parseResult.symbolEvents,
     parseTree: parseResult.parseTree,
     ast: parseResult.ast,
     derivation: parseResult.derivation,
