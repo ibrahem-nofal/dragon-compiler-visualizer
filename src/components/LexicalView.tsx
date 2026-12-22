@@ -286,7 +286,7 @@ export function LexicalView({
                     type="button"
                     onMouseEnter={() => onHoverToken(tok)}
                     onMouseLeave={() => onHoverToken(null)}
-                    className={`font-mono text-xs px-2 py-1 rounded-md border transition-all cursor-default ${badgeClass} ${
+                    className={`animate-token-pop font-mono text-xs px-2 py-1 rounded-md border transition-all duration-200 ease-out cursor-default ${badgeClass} ${
                       isHovered ? 'ring-2 ring-emerald-400 scale-105 shadow-lg shadow-emerald-950/60' : ''
                     }`}
                     title={`${tok.tokenName} "${tok.lexeme}" (Ln ${tok.line}, Col ${tok.column})`}
@@ -328,7 +328,7 @@ export function LexicalView({
                       key={tok.index}
                       onMouseEnter={() => onHoverToken(tok)}
                       onMouseLeave={() => onHoverToken(null)}
-                      className={`transition-colors ${
+                      className={`animate-token-pop transition-colors duration-200 ease-out ${
                         isNewest
                           ? 'bg-emerald-500/20 ring-1 ring-inset ring-emerald-500/40'
                           : isHovered

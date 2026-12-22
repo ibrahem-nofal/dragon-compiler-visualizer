@@ -592,6 +592,7 @@ export function SyntaxView({
                         stroke={isHighlighted ? '#34d399' : '#334155'}
                         strokeWidth={isHighlighted ? 2 : 1.25}
                         opacity={isHighlighted ? 1 : 0.75}
+                        className="tree-edge-path animate-edge-in"
                       />
                     );
                   })}
@@ -610,7 +611,7 @@ export function SyntaxView({
                           e.stopPropagation();
                           handleSelectNode(node);
                         }}
-                        className="cursor-pointer"
+                        className="cursor-pointer tree-node-group"
                       >
                         <rect
                           width={node.width}
@@ -619,6 +620,7 @@ export function SyntaxView({
                           fill={colors.fill}
                           stroke={colors.stroke}
                           strokeWidth={isSelected ? 2 : 1.25}
+                          className="tree-node-rect animate-token-pop"
                         />
                         <text
                           x={node.width / 2}

@@ -255,7 +255,10 @@ export default function App() {
         </div>
 
         {/* Right Panel: Visualization Stage */}
-        <section className="lg:col-span-8 xl:col-span-8 min-h-0 h-full overflow-hidden bg-[#0a0f1a]">
+        <section
+          key={activePhase}
+          className="lg:col-span-8 xl:col-span-8 min-h-0 h-full overflow-hidden bg-[#0a0f1a] animate-phase-enter"
+        >
           {activePhase === 'lexical' && (
             <LexicalView
               source={source}

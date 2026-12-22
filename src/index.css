@@ -51,3 +51,58 @@
   background-size: 20px 20px;
 }
 
+@keyframes stepFadeSlide {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes tokenPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.92) translateY(3px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes edgeDraw {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.85;
+  }
+}
+
+.animate-phase-enter {
+  animation: stepFadeSlide 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-token-pop {
+  animation: tokenPop 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-edge-in {
+  animation: edgeDraw 260ms ease-out both;
+}
+
+.tree-node-group {
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 240ms ease-out;
+}
+
+.tree-edge-path {
+  transition: d 320ms cubic-bezier(0.22, 1, 0.36, 1), stroke 220ms ease-out, opacity 220ms ease-out;
+}
+
+.tree-node-rect {
+  transition: fill 240ms ease-out, stroke 240ms ease-out, stroke-width 200ms ease-out;
+}
+
