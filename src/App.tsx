@@ -1,7 +1,7 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { compileSource } from './compiler';
 import { SAMPLE_PRESETS, SamplePreset } from './compiler/presets';
-import { PhaseId, Token } from './types/compiler';
+import { AstNode, ParseNode, PhaseId, Token } from './types/compiler';
 import { TopBar } from './components/TopBar';
 import { CodeEditor } from './components/CodeEditor';
 import { LexicalView } from './components/LexicalView';
@@ -12,6 +12,15 @@ import { ConsolePanel } from './components/ConsolePanel';
 
 const PHASE_ORDER: PhaseId[] = ['lexical', 'symbol', 'syntax', 'pipeline'];
 
+function countTreeNodes(node: ParseNode | AstNode | null): number {
+  if (!node) return 0;
+  let total = 1;
+  for (const ch of node.children ?? []) {
+    total += countTreeNodes(ch);
+  }
+  return total;
+}
+
 export default function App() {
   const defaultPreset = SAMPLE_PRESETS[0];
   const [source, setSource] = useState(defaultPreset.code);
@@ -20,11 +29,68 @@ export default function App() {
   const [hoveredToken, setHoveredToken] = useState<Token | null>(null);
   const [syntaxHighlightRange, setSyntaxHighlightRange] = useState<{ start: number; end: number } | null>(null);
   const [stepMode, setStepMode] = useState(false);
+  const [autoRunning, setAutoRunning] = useState(false);
   const [activeLexStep, setActiveLexStep] = useState(0);
   const [activeSymbolStep, setActiveSymbolStep] = useState(0);
   const [activeSyntaxStep, setActiveSyntaxStep] = useState(0);
 
   const result = useMemo(() => compileSource(source), [source]);
+  const totalParseTreeNodes = useMemo(() => countTreeNodes(result.parseTree), [result.parseTree]);
+
+  // Automatic full-pipeline runner: walks through every Lexer step -> every Block/Symbol event -> every Parse Tree node -> Pipeline Summary
+  useEffect(() => {
+    if (!autoRunning) return;
+
+    let delayMs = 260;
+    if (activePhase === 'symbol') delayMs = 450;
+    if (activePhase === 'syntax') delayMs = 280;
+
+    const timer = window.setTimeout(() => {
+      if (activePhase === 'lexical') {
+        if (activeLexStep < result.lexSteps.length - 1) {
+          setActiveLexStep((s) => s + 1);
+        } else {
+          setActivePhase('symbol');
+          setActiveSymbolStep(0);
+        }
+        return;
+      }
+
+      if (activePhase === 'symbol') {
+        if (activeSymbolStep < result.symbolEvents.length - 1) {
+          setActiveSymbolStep((s) => s + 1);
+        } else {
+          setActivePhase('syntax');
+          setActiveSyntaxStep(0);
+        }
+        return;
+      }
+
+      if (activePhase === 'syntax') {
+        if (activeSyntaxStep < totalParseTreeNodes - 1) {
+          setActiveSyntaxStep((s) => s + 1);
+        } else {
+          setActivePhase('pipeline');
+          setAutoRunning(false);
+          setStepMode(false);
+        }
+        return;
+      }
+
+      setAutoRunning(false);
+    }, delayMs);
+
+    return () => window.clearTimeout(timer);
+  }, [
+    autoRunning,
+    activePhase,
+    activeLexStep,
+    activeSymbolStep,
+    activeSyntaxStep,
+    result.lexSteps.length,
+    result.symbolEvents.length,
+    totalParseTreeNodes,
+  ]);
 
   const errorLines = useMemo(() => {
     const s = new Set<number>();
@@ -70,15 +136,22 @@ export default function App() {
   };
 
   const handleRunAll = () => {
+    if (autoRunning) {
+      setAutoRunning(false);
+      return;
+    }
     setStepMode(true);
     setActiveLexStep(0);
     setActiveSymbolStep(0);
     setActiveSyntaxStep(0);
     setSyntaxHighlightRange(null);
+    setHoveredToken(null);
     setActivePhase('lexical');
+    setAutoRunning(true);
   };
 
   const handleStepForward = () => {
+    setAutoRunning(false);
     if (!stepMode) {
       setStepMode(true);
       setActiveLexStep(0);
@@ -108,10 +181,11 @@ export default function App() {
     }
 
     if (activePhase === 'syntax') {
-      if (activeSyntaxStep < result.derivation.length - 1) {
+      if (activeSyntaxStep < totalParseTreeNodes - 1) {
         setActiveSyntaxStep((s) => s + 1);
       } else {
         setActivePhase('pipeline');
+        setStepMode(false);
       }
       return;
     }
@@ -124,6 +198,7 @@ export default function App() {
   };
 
   const handleReset = () => {
+    setAutoRunning(false);
     setActivePhase('lexical');
     setStepMode(false);
     setActiveLexStep(0);
@@ -134,6 +209,7 @@ export default function App() {
   };
 
   const handleSelectPhase = (phase: PhaseId) => {
+    setAutoRunning(false);
     setActivePhase(phase);
     setSyntaxHighlightRange(null);
     setHoveredToken(null);
@@ -163,6 +239,7 @@ export default function App() {
             activePhase={activePhase}
             onSelectPhase={handleSelectPhase}
             onRunAll={handleRunAll}
+            autoRunning={autoRunning}
             onStepForward={handleStepForward}
             onReset={handleReset}
             onLoadPreset={handleLoadPreset}

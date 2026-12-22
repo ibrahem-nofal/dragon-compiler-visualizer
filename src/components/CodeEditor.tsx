@@ -6,6 +6,7 @@ import {
   StepForward,
   Sparkles,
   FileCode2,
+  Square,
 } from 'lucide-react';
 import { PhaseId, Token } from '../types/compiler';
 import { SAMPLE_PRESETS, SamplePreset } from '../compiler/presets';
@@ -19,6 +20,7 @@ interface CodeEditorProps {
   activePhase: PhaseId;
   onSelectPhase: (phase: PhaseId) => void;
   onRunAll: () => void;
+  autoRunning?: boolean;
   onStepForward: () => void;
   onReset: () => void;
   onLoadPreset: (preset: SamplePreset) => void;
@@ -34,6 +36,7 @@ export function CodeEditor({
   activePhase,
   onSelectPhase,
   onRunAll,
+  autoRunning = false,
   onStepForward,
   onReset,
   onLoadPreset,
@@ -258,11 +261,15 @@ export function CodeEditor({
         <div className="flex items-center gap-1.5">
           <button
             onClick={onRunAll}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500 hover:bg-emerald-400 text-slate-950 transition-colors cursor-pointer shadow-sm shadow-emerald-950/60"
-            title="Compile all phases"
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer shadow-sm ${
+              autoRunning
+                ? 'bg-rose-500 hover:bg-rose-400 text-white shadow-rose-950/60'
+                : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-emerald-950/60'
+            }`}
+            title={autoRunning ? 'Stop automatic run' : 'Walk through all phases step by step until Pipeline Summary'}
           >
-            <Play className="w-3.5 h-3.5 fill-current" />
-            Run All
+            {autoRunning ? <Square className="w-3 h-3 fill-current" /> : <Play className="w-3.5 h-3.5 fill-current" />}
+            {autoRunning ? 'Stop' : 'Run All'}
           </button>
           <button
             onClick={onStepForward}

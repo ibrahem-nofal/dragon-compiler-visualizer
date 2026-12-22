@@ -135,6 +135,27 @@ function layoutTree(
   };
 }
 
+function collectPreOrderIds(raw: ParseNode | AstNode | null): string[] {
+  if (!raw) return [];
+  const ids: string[] = [];
+  const visit = (node: ParseNode | AstNode) => {
+    ids.push(node.id);
+    for (const ch of node.children ?? []) {
+      visit(ch);
+    }
+  };
+  visit(raw);
+  return ids;
+}
+
+function filterTreeByIds<T extends ParseNode | AstNode>(node: T, allowedIds: Set<string>): T | null {
+  if (!allowedIds.has(node.id)) return null;
+  const nextChildren = (node.children ?? [])
+    .map((ch) => filterTreeByIds(ch as T, allowedIds))
+    .filter((ch): ch is T => ch !== null);
+  return { ...node, children: nextChildren };
+}
+
 function collectNodesAndEdges(root: LayoutNode) {
   const nodes: LayoutNode[] = [];
   const edges: { from: LayoutNode; to: LayoutNode }[] = [];
@@ -168,30 +189,28 @@ export function SyntaxView({
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
 
-  const clampedStep = Math.max(0, Math.min(activeStep, Math.max(0, derivation.length - 1)));
-  const currentDeriv = stepMode && derivation.length > 0 ? derivation[clampedStep] : null;
+  const activeRoot = treeMode === 'cst' ? parseTree : ast;
+  const nodeOrder = useMemo(() => collectPreOrderIds(activeRoot), [activeRoot]);
+  const totalTreeSteps = nodeOrder.length;
+  const clampedStep = Math.max(0, Math.min(activeStep, Math.max(0, totalTreeSteps - 1)));
+  const newestNodeId = stepMode && nodeOrder.length > 0 ? nodeOrder[clampedStep] : null;
 
   useEffect(() => {
     if (!isPlaying || !stepMode) return;
-    if (clampedStep >= derivation.length - 1) {
+    if (clampedStep >= totalTreeSteps - 1) {
       setIsPlaying(false);
       return;
     }
     const timer = window.setTimeout(() => {
       onChangeStep(clampedStep + 1);
-    }, 650);
+    }, 320);
     return () => window.clearTimeout(timer);
-  }, [isPlaying, stepMode, clampedStep, derivation.length, onChangeStep]);
+  }, [isPlaying, stepMode, clampedStep, totalTreeSteps, onChangeStep]);
 
   const revealedNodeIds = useMemo(() => {
-    if (!stepMode || derivation.length === 0) return null;
-    const s = new Set<string>();
-    for (let i = 0; i <= clampedStep; i++) {
-      const id = derivation[i]?.nodeId;
-      if (id) s.add(id);
-    }
-    return s;
-  }, [stepMode, derivation, clampedStep]);
+    if (!stepMode || nodeOrder.length === 0) return null;
+    return new Set(nodeOrder.slice(0, clampedStep + 1));
+  }, [stepMode, nodeOrder, clampedStep]);
 
   // Pan & Zoom state
   const [zoom, setZoom] = useState(0.92);
@@ -204,20 +223,27 @@ export function SyntaxView({
     origY: 0,
   });
 
-  const activeRoot = treeMode === 'cst' ? parseTree : ast;
+  // Build the tree to display — when stepMode is active, ONLY draw nodes up to the current step!
+  const displayedRoot = useMemo(() => {
+    if (!activeRoot) return null;
+    if (!revealedNodeIds) return activeRoot;
+    return filterTreeByIds(activeRoot, revealedNodeIds);
+  }, [activeRoot, revealedNodeIds]);
 
-  const { nodes, edges, canvasWidth, canvasHeight } = useMemo(() => {
-    if (!activeRoot) return { nodes: [], edges: [], canvasWidth: 600, canvasHeight: 300 };
-    const laid = layoutTree(activeRoot, collapsed);
+  const { nodes, edges } = useMemo(() => {
+    if (!displayedRoot) return { nodes: [], edges: [] };
+    const laid = layoutTree(displayedRoot, collapsed);
     const collected = collectNodesAndEdges(laid.node);
-    const maxY = collected.nodes.reduce((m, n) => Math.max(m, n.y), 120);
     return {
       nodes: collected.nodes,
       edges: collected.edges,
-      canvasWidth: Math.max(600, laid.totalWidth + 80),
-      canvasHeight: maxY + 80,
     };
-  }, [activeRoot, collapsed]);
+  }, [displayedRoot, collapsed]);
+
+  const newestNode = useMemo(
+    () => (newestNodeId ? nodes.find((n) => n.id === newestNodeId) ?? null : null),
+    [nodes, newestNodeId],
+  );
 
   const selectedNode = useMemo(
     () => nodes.find((n) => n.id === selectedNodeId) ?? null,
@@ -435,20 +461,23 @@ export function SyntaxView({
       {subTab === 'tree' && (
         <div className="flex-1 flex flex-col overflow-hidden relative">
           {/* Step-by-Step Tree Builder Bar */}
-          {stepMode && currentDeriv && (
+          {stepMode && totalTreeSteps > 0 && (
             <div className="shrink-0 px-4 py-2.5 border-b border-blue-500/30 bg-[#0d1424] space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2 text-xs min-w-0">
                   <span className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/35">
-                    Step {currentDeriv.step}/{derivation.length}
+                    Node {clampedStep + 1}/{totalTreeSteps}
                   </span>
-                  <span className="font-mono text-emerald-300 font-semibold">{currentDeriv.production}</span>
-                  <span className="text-slate-400 text-[11px]">
-                    lookahead:{' '}
-                    <code className="font-mono text-sky-300 bg-slate-900 px-1.5 py-0.5 rounded border border-slate-800">
-                      {currentDeriv.lookahead}
-                    </code>
-                  </span>
+                  {newestNode && (
+                    <span className="font-mono text-emerald-300 font-semibold">
+                      + {newestNode.label}
+                    </span>
+                  )}
+                  {newestNode?.rule && (
+                    <span className="font-mono text-[11px] text-sky-300 bg-slate-900 px-1.5 py-0.5 rounded border border-slate-800">
+                      {newestNode.rule}
+                    </span>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-1 shrink-0">
@@ -458,7 +487,7 @@ export function SyntaxView({
                       onChangeStep(0);
                     }}
                     className="p-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer"
-                    title="Restart tree trace"
+                    title="Restart tree drawing"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
                   </button>
@@ -474,20 +503,20 @@ export function SyntaxView({
                   </button>
                   <button
                     onClick={() => {
-                      if (clampedStep >= derivation.length - 1) onChangeStep(0);
+                      if (clampedStep >= totalTreeSteps - 1) onChangeStep(0);
                       setIsPlaying((p) => !p);
                     }}
                     className="flex items-center gap-1 px-2 py-1 rounded-md bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-medium cursor-pointer"
                   >
                     {isPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3 fill-current" />}
-                    {isPlaying ? 'Pause' : 'Play'}
+                    {isPlaying ? 'Pause' : 'Draw'}
                   </button>
                   <button
                     onClick={() => {
                       setIsPlaying(false);
-                      onChangeStep(Math.min(derivation.length - 1, clampedStep + 1));
+                      onChangeStep(Math.min(totalTreeSteps - 1, clampedStep + 1));
                     }}
-                    disabled={clampedStep >= derivation.length - 1}
+                    disabled={clampedStep >= totalTreeSteps - 1}
                     className="p-1 rounded-md bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 cursor-pointer"
                   >
                     <ChevronRight className="w-3.5 h-3.5" />
@@ -498,7 +527,7 @@ export function SyntaxView({
                 <input
                   type="range"
                   min={0}
-                  max={Math.max(0, derivation.length - 1)}
+                  max={Math.max(0, totalTreeSteps - 1)}
                   value={clampedStep}
                   onChange={(e) => {
                     setIsPlaying(false);
@@ -506,8 +535,8 @@ export function SyntaxView({
                   }}
                   className="flex-1 accent-emerald-400 h-1.5 cursor-pointer"
                 />
-                <span className="font-mono text-[10px] text-slate-400 truncate max-w-[300px]">
-                  ⇒ {currentDeriv.sententialForm}
+                <span className="font-mono text-[10px] text-slate-400 shrink-0">
+                  {Math.round(((clampedStep + 1) / totalTreeSteps) * 100)}% drawn
                 </span>
               </div>
             </div>
@@ -569,25 +598,19 @@ export function SyntaxView({
 
                   {/* Nodes */}
                   {nodes.map((node) => {
-                    const isSelected = selectedNodeId === node.id || currentDeriv?.nodeId === node.id;
-                    const isRevealed =
-                      !revealedNodeIds ||
-                      treeMode === 'ast' ||
-                      node.kind === 'terminal' ||
-                      node.kind === 'epsilon' ||
-                      revealedNodeIds.has(node.id);
+                    const isNewest = newestNodeId === node.id;
+                    const isSelected = selectedNodeId === node.id || isNewest;
                     const colors = getNodeColors(node, isSelected);
                     const centerX = node.x + node.width / 2;
                     return (
                       <g
                         key={node.id}
                         transform={`translate(${node.x}, ${node.y - NODE_HEIGHT / 2})`}
-                        opacity={isRevealed ? 1 : 0.18}
                         onClick={(e) => {
                           e.stopPropagation();
                           handleSelectNode(node);
                         }}
-                        className="cursor-pointer transition-opacity"
+                        className="cursor-pointer"
                       >
                         <rect
                           width={node.width}
