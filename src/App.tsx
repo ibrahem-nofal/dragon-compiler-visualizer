@@ -8,6 +8,7 @@ import { LexicalView } from './components/LexicalView';
 import { SymbolTableView } from './components/SymbolTableView';
 import { SyntaxView } from './components/SyntaxView';
 import { PipelineSummaryView } from './components/PipelineSummaryView';
+import { LanguageReferenceView } from './components/LanguageReferenceView';
 import { ConsolePanel } from './components/ConsolePanel';
 
 const PHASE_ORDER: PhaseId[] = ['lexical', 'symbol', 'syntax', 'pipeline'];
@@ -298,6 +299,9 @@ export default function App() {
           )}
           {activePhase === 'pipeline' && (
             <PipelineSummaryView result={result} onJumpToPhase={handleSelectPhase} />
+          )}
+          {activePhase === 'reference' && (
+            <LanguageReferenceView tokens={result.tokens} />
           )}
         </section>
       </main>

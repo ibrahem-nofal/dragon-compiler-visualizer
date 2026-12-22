@@ -1,4 +1,4 @@
-export type PhaseId = 'lexical' | 'symbol' | 'syntax' | 'pipeline';
+export type PhaseId = 'lexical' | 'symbol' | 'syntax' | 'pipeline' | 'reference';
 
 export type TokenCategory =
   | 'id'
@@ -27,8 +27,6 @@ export interface Token {
   startOffset: number; // 0-based index in source string
   endOffset: number; // exclusive
   symbolId?: number; // linked after symbol table pass
-  role?: 'type' | 'declaration' | 'reference' | 'keyword' | 'literal' | 'operator' | 'punctuation';
-  declaredType?: string; // e.g., 'int', 'float', 'bool', 'char' when role is declaration/type/reference
 }
 
 export interface LexStep {

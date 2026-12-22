@@ -1,4 +1,4 @@
-import { Activity, BookOpen, CheckCircle2, AlertCircle, Braces, GitFork, Layers, ScanLine } from 'lucide-react';
+import { Activity, BookMarked, BookOpen, CheckCircle2, AlertCircle, Braces, GitFork, Layers, ScanLine } from 'lucide-react';
 import { PhaseId } from '../types/compiler';
 
 interface TopBarProps {
@@ -15,6 +15,7 @@ const PHASES: { id: PhaseId; label: string; short: string; ch: string; icon: typ
   { id: 'symbol', label: 'Symbol Table', short: 'Symbols', ch: 'Ch. 2.7', icon: Braces },
   { id: 'syntax', label: 'Syntax & Trees', short: 'Parser', ch: 'Ch. 4', icon: GitFork },
   { id: 'pipeline', label: 'Pipeline Summary', short: 'Pipeline', ch: 'Ch. 1.7', icon: Layers },
+  { id: 'reference', label: 'Tokens & Reserved', short: 'Tokens', ch: 'Ref', icon: BookMarked },
 ];
 
 export function TopBar({

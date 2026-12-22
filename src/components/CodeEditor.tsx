@@ -300,6 +300,7 @@ export function CodeEditor({
           <option value="symbol">2. Symbol Table</option>
           <option value="syntax">3. Syntax & Trees</option>
           <option value="pipeline">4. Pipeline Summary</option>
+          <option value="reference">5. Tokens & Reserved</option>
         </select>
       </div>
     </section>

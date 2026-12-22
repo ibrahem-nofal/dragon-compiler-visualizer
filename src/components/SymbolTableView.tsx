@@ -311,7 +311,7 @@ export function SymbolTableView({
                 <tr className="border-b border-slate-800/80 bg-slate-900/50 text-[11px] font-medium text-slate-400">
                   <th className="py-2 px-3">ID / Ptr</th>
                   <th className="py-2 px-3">Lexeme / Name</th>
-                  <th className="py-2 px-3">Entry Kind</th>
+                  <th className="py-2 px-3">Token</th>
                   <th className="py-2 px-3">Data Type</th>
                   <th className="py-2 px-3">Scope Level</th>
                   <th className="py-2 px-3 text-right">Declared At</th>
@@ -344,21 +344,7 @@ export function SymbolTableView({
                           )}
                         </div>
                       </td>
-                      <td className="py-2 px-3">
-                        {sym.shadowedSymbolId ? (
-                          <span className="font-sans text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                            Shadow Decl
-                          </span>
-                        ) : sym.isImplicit ? (
-                          <span className="font-sans text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 border border-slate-700">
-                            Implicit Use
-                          </span>
-                        ) : (
-                          <span className="font-sans text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-300 border border-blue-500/30">
-                            Declaration
-                          </span>
-                        )}
-                      </td>
+                      <td className="py-2 px-3 text-slate-300">{sym.tokenName}</td>
                       <td className="py-2 px-3">
                         <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-500/25 text-[11px]">
                           {sym.dataType}

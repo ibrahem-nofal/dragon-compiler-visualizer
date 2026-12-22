@@ -24,44 +24,6 @@ interface LexicalViewProps {
   onChangeLexStep: (step: number) => void;
 }
 
-function renderRoleBadge(tok: Token) {
-  if (tok.role === 'type' || tok.category === 'type') {
-    return (
-      <span className="font-sans text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/35">
-        Type Specifier
-      </span>
-    );
-  }
-  if (tok.role === 'declaration') {
-    return (
-      <span className="font-sans text-[10px] font-semibold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/35">
-        Declaration{tok.declaredType ? ` (${tok.declaredType})` : ''}
-      </span>
-    );
-  }
-  if (tok.category === 'id') {
-    return (
-      <span className="font-sans text-[10px] px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-300 border border-sky-500/25">
-        Reference{tok.declaredType ? ` (${tok.declaredType})` : ''}
-      </span>
-    );
-  }
-  if (tok.category === 'keyword') {
-    return (
-      <span className="font-sans text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
-        Control Keyword
-      </span>
-    );
-  }
-  if (tok.category === 'num' || tok.category === 'float' || tok.category === 'bool' || tok.category === 'char') {
-    return <span className="font-sans text-[10px] text-slate-400">Literal</span>;
-  }
-  if (tok.category === 'relop' || tok.category === 'operator' || tok.category === 'assign') {
-    return <span className="font-sans text-[10px] text-slate-400">Operator</span>;
-  }
-  return <span className="font-sans text-[10px] text-slate-500">Delimiter</span>;
-}
-
 export function LexicalView({
   source,
   tokens,
@@ -77,11 +39,6 @@ export function LexicalView({
 
   const clampedStep = Math.max(0, Math.min(activeLexStep, Math.max(0, lexSteps.length - 1)));
   const currentStep = lexSteps[clampedStep];
-
-  const declAndTypeTokens = useMemo(
-    () => tokens.filter((t) => t.role === 'type' || t.category === 'type' || t.role === 'declaration'),
-    [tokens],
-  );
 
   const bufferSlice = useMemo(() => {
     if (!currentStep) return { before: '', active: '', after: '', windowStart: 0 };
@@ -327,54 +284,6 @@ export function LexicalView({
           )}
         </section>
 
-        {/* Declarations & Types Quick Table */}
-        <section className="rounded-xl border border-blue-500/25 bg-[#0d1424] overflow-hidden">
-          <div className="px-3.5 py-2 border-b border-slate-800/80 flex items-center justify-between gap-2">
-            <h3 className="text-xs font-semibold text-blue-300 uppercase tracking-wider">
-              Declarations & Data Types Table
-            </h3>
-            <span className="text-[11px] font-mono text-slate-400">
-              {declAndTypeTokens.length} {declAndTypeTokens.length === 1 ? 'item' : 'items'}
-            </span>
-          </div>
-          {declAndTypeTokens.length === 0 ? (
-            <p className="px-3.5 py-3 text-xs text-slate-500 italic">
-              No explicit <code className="font-mono text-blue-300">type</code> or variable declarations found (e.g.,{' '}
-              <code className="font-mono text-slate-400">int x;</code>).
-            </p>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr className="border-b border-slate-800/80 bg-slate-900/50 text-[11px] font-medium text-slate-400">
-                    <th className="py-1.5 px-3">Lexeme</th>
-                    <th className="py-1.5 px-3">Kind (Type / Declaration)</th>
-                    <th className="py-1.5 px-3">Data Type</th>
-                    <th className="py-1.5 px-3 text-right">Line</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/50 font-mono">
-                  {declAndTypeTokens.map((tok) => (
-                    <tr
-                      key={`dt-${tok.index}`}
-                      onMouseEnter={() => onHoverToken(tok)}
-                      onMouseLeave={() => onHoverToken(null)}
-                      className={`transition-colors ${
-                        hoveredTokenIndex === tok.index ? 'bg-emerald-500/12' : 'hover:bg-slate-800/40'
-                      }`}
-                    >
-                      <td className="py-1.5 px-3 text-slate-100 font-semibold">{tok.lexeme}</td>
-                      <td className="py-1.5 px-3">{renderRoleBadge(tok)}</td>
-                      <td className="py-1.5 px-3 text-emerald-300">{tok.declaredType ?? tok.lexeme}</td>
-                      <td className="py-1.5 px-3 text-right text-slate-400">Ln {tok.line}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-
         {/* Lexemes & Tokens Table */}
         <section className="rounded-xl border border-slate-800/80 bg-[#0d1320] overflow-hidden">
           <div className="px-3.5 py-2.5 border-b border-slate-800/80 flex items-center gap-2">
@@ -390,7 +299,6 @@ export function LexicalView({
                   <th className="py-2 px-3 w-10">#</th>
                   <th className="py-2 px-3">Lexeme</th>
                   <th className="py-2 px-3">Token Name</th>
-                  <th className="py-2 px-3">Role (Decl / Type)</th>
                   <th className="py-2 px-3">Attribute Value</th>
                   <th className="py-2 px-3 text-right">Line</th>
                   <th className="py-2 px-3 text-right">Col</th>
@@ -417,7 +325,6 @@ export function LexicalView({
                           {tok.tokenName}
                         </span>
                       </td>
-                      <td className="py-1.5 px-3">{renderRoleBadge(tok)}</td>
                       <td className="py-1.5 px-3 text-sky-300">{tok.attribute}</td>
                       <td className="py-1.5 px-3 text-right text-slate-400">{tok.line}</td>
                       <td className="py-1.5 px-3 text-right text-slate-400">{tok.column}</td>
@@ -426,7 +333,7 @@ export function LexicalView({
                 })}
                 {tokens.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="py-6 text-center text-slate-500 font-sans">
+                    <td colSpan={6} className="py-6 text-center text-slate-500 font-sans">
                       No tokens generated yet.
                     </td>
                   </tr>
