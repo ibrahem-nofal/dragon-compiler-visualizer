@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { BookMarked, Search } from 'lucide-react';
 import { Token } from '../types/compiler';
-import { REGULAR_DEFINITIONS, TRANSITION_DIAGRAMS } from '../compiler/presets';
+import { REGULAR_DEFINITIONS } from '../compiler/presets';
 import { TOKEN_BADGE_STYLES } from '../utils/tokenStyles';
 
 interface LanguageReferenceViewProps {
@@ -270,28 +270,8 @@ export function LanguageReferenceView({ tokens }: LanguageReferenceViewProps) {
             ))}
           </div>
         </section>
-
-        {/* Transition Diagrams Summary */}
-        <section className="rounded-xl border border-slate-800/80 bg-[#0d1320] p-3.5 space-y-2">
-          <h3 className="text-xs font-semibold text-blue-300 uppercase tracking-wider">
-            Scanner Transition Diagrams Summary
-          </h3>
-          <div className="grid grid-cols-1 gap-1.5">
-            {TRANSITION_DIAGRAMS.map((td) => (
-              <div
-                key={td.diagram}
-                className="px-3 py-2 rounded-lg bg-slate-900/60 border border-slate-800/80 font-mono text-[11px]"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-blue-300 font-semibold">{td.diagram}</span>
-                  <span className="text-emerald-300">Accept: {td.acceptState}</span>
-                </div>
-                <div className="text-slate-400 mt-0.5">{td.transitions}</div>
-              </div>
-            ))}
-          </div>
-        </section>
       </div>
     </div>
   );
 }
+
