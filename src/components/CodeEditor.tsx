@@ -21,6 +21,8 @@ interface CodeEditorProps {
   onSelectPhase: (phase: PhaseId) => void;
   onRunAll: () => void;
   autoRunning?: boolean;
+  runSpeed: number;
+  onChangeRunSpeed: (speed: number) => void;
   onStepForward: () => void;
   onReset: () => void;
   onLoadPreset: (preset: SamplePreset) => void;
@@ -37,6 +39,8 @@ export function CodeEditor({
   onSelectPhase,
   onRunAll,
   autoRunning = false,
+  runSpeed,
+  onChangeRunSpeed,
   onStepForward,
   onReset,
   onLoadPreset,
@@ -287,6 +291,20 @@ export function CodeEditor({
             <RotateCcw className="w-3.5 h-3.5" />
             Reset
           </button>
+          {/* Run Speed Control */}
+          <select
+            value={runSpeed}
+            onChange={(e) => onChangeRunSpeed(Number(e.target.value))}
+            aria-label="Run speed"
+            title="Simulation speed"
+            className="px-2 py-1.5 rounded-lg text-xs font-mono bg-slate-900 border border-slate-700/80 text-emerald-300 outline-none focus:border-emerald-500/60 cursor-pointer"
+          >
+            <option value={0.25}>0.25×</option>
+            <option value={0.5}>0.5×</option>
+            <option value={1}>1×</option>
+            <option value={2}>2×</option>
+            <option value={4}>4×</option>
+          </select>
         </div>
 
         {/* Phase Selector */}

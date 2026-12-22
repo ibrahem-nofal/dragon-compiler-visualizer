@@ -31,6 +31,7 @@ export default function App() {
   const [syntaxHighlightRange, setSyntaxHighlightRange] = useState<{ start: number; end: number } | null>(null);
   const [stepMode, setStepMode] = useState(false);
   const [autoRunning, setAutoRunning] = useState(false);
+  const [runSpeed, setRunSpeed] = useState(1);
   const [activeLexStep, setActiveLexStep] = useState(0);
   const [activeSymbolStep, setActiveSymbolStep] = useState(0);
   const [activeSyntaxStep, setActiveSyntaxStep] = useState(0);
@@ -42,9 +43,10 @@ export default function App() {
   useEffect(() => {
     if (!autoRunning) return;
 
-    let delayMs = 260;
-    if (activePhase === 'symbol') delayMs = 450;
-    if (activePhase === 'syntax') delayMs = 280;
+    let baseDelayMs = 320;
+    if (activePhase === 'symbol') baseDelayMs = 500;
+    if (activePhase === 'syntax') baseDelayMs = 320;
+    const delayMs = Math.max(40, Math.round(baseDelayMs / runSpeed));
 
     const timer = window.setTimeout(() => {
       if (activePhase === 'lexical') {
@@ -84,6 +86,7 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [
     autoRunning,
+    runSpeed,
     activePhase,
     activeLexStep,
     activeSymbolStep,
@@ -241,6 +244,8 @@ export default function App() {
             onSelectPhase={handleSelectPhase}
             onRunAll={handleRunAll}
             autoRunning={autoRunning}
+            runSpeed={runSpeed}
+            onChangeRunSpeed={setRunSpeed}
             onStepForward={handleStepForward}
             onReset={handleReset}
             onLoadPreset={handleLoadPreset}

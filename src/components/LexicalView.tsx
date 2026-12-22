@@ -40,6 +40,19 @@ export function LexicalView({
   const clampedStep = Math.max(0, Math.min(activeLexStep, Math.max(0, lexSteps.length - 1)));
   const currentStep = lexSteps[clampedStep];
 
+  // Progressively reveal Token Stream & Lexemes/Tokens Table row by row in stepMode
+  const visibleTokens = useMemo(() => {
+    if (!stepMode || lexSteps.length === 0) return tokens;
+    const emitted = new Set<number>();
+    for (let i = 0; i <= clampedStep; i++) {
+      const idx = lexSteps[i]?.tokenIndex;
+      if (idx !== undefined) emitted.add(idx);
+    }
+    return tokens.filter((t) => emitted.has(t.index));
+  }, [stepMode, lexSteps, clampedStep, tokens]);
+
+  const newestTokenIndex = stepMode ? (currentStep?.tokenIndex ?? null) : null;
+
   const bufferSlice = useMemo(() => {
     if (!currentStep) return { before: '', active: '', after: '', windowStart: 0 };
     const center = Math.floor((currentStep.lexemeBegin + currentStep.forward) / 2);
@@ -70,7 +83,7 @@ export function LexicalView({
           <ScanLine className="w-4 h-4 text-emerald-400" />
           <h2 className="text-sm font-semibold text-slate-100">Lexical Analysis</h2>
           <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/25">
-            {tokens.length} tokens
+            {stepMode ? `${visibleTokens.length}/${tokens.length} tokens` : `${tokens.length} tokens`}
           </span>
         </div>
 
@@ -258,12 +271,14 @@ export function LexicalView({
             </h3>
             <span className="text-[11px] text-slate-500">Hover a badge to highlight in editor</span>
           </div>
-          {tokens.length === 0 ? (
-            <p className="text-xs text-slate-500 italic">Enter source code to see tokens.</p>
+          {visibleTokens.length === 0 ? (
+            <p className="text-xs text-slate-500 italic">
+              {stepMode ? 'Scanning... no tokens emitted yet.' : 'Enter source code to see tokens.'}
+            </p>
           ) : (
             <div className="flex flex-wrap gap-1.5">
-              {tokens.map((tok) => {
-                const isHovered = hoveredTokenIndex === tok.index;
+              {visibleTokens.map((tok) => {
+                const isHovered = hoveredTokenIndex === tok.index || newestTokenIndex === tok.index;
                 const badgeClass = TOKEN_BADGE_STYLES[tok.category];
                 return (
                   <button
@@ -305,15 +320,20 @@ export function LexicalView({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/50 font-mono">
-                {tokens.map((tok) => {
+                {visibleTokens.map((tok) => {
                   const isHovered = hoveredTokenIndex === tok.index;
+                  const isNewest = newestTokenIndex === tok.index;
                   return (
                     <tr
                       key={tok.index}
                       onMouseEnter={() => onHoverToken(tok)}
                       onMouseLeave={() => onHoverToken(null)}
                       className={`transition-colors ${
-                        isHovered ? 'bg-emerald-500/12' : 'hover:bg-slate-800/40'
+                        isNewest
+                          ? 'bg-emerald-500/20 ring-1 ring-inset ring-emerald-500/40'
+                          : isHovered
+                            ? 'bg-emerald-500/12'
+                            : 'hover:bg-slate-800/40'
                       }`}
                     >
                       <td className="py-1.5 px-3 text-slate-500">{tok.index}</td>
@@ -331,10 +351,10 @@ export function LexicalView({
                     </tr>
                   );
                 })}
-                {tokens.length === 0 && (
+                {visibleTokens.length === 0 && (
                   <tr>
                     <td colSpan={6} className="py-6 text-center text-slate-500 font-sans">
-                      No tokens generated yet.
+                      {stepMode ? 'Scanning input buffer... no tokens yet.' : 'No tokens generated yet.'}
                     </td>
                   </tr>
                 )}
