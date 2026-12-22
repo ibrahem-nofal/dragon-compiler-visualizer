@@ -43,7 +43,17 @@ export function generateTac(ast: AstNode | null): TacInstruction[] {
       return;
     }
     if (node.kind === 'decl') {
-      return; // declarations produce no TAC runtime instructions
+      // If initialized (e.g., int x = 6;), lower to Three-Address Code assignment
+      if (node.children.length === 2) {
+        const target = node.children[0].sublabel ?? node.children[0].label;
+        const rhs = genExpr(node.children[1]);
+        emit({
+          result: target,
+          arg1: rhs,
+          text: `${target} = ${rhs}`,
+        });
+      }
+      return;
     }
     if (node.kind === 'op' && node.label === '=' && node.children.length === 2) {
       const target = node.children[0].sublabel ?? node.children[0].label;
