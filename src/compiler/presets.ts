@@ -125,7 +125,7 @@ export const LL1_GRAMMAR: GrammarRule[] = [
   { id: 'ST4', lhs: 'stmt', rhs: 'for ( for_init ; expr_opt ; for_upd ) stmt' },
   { id: 'EP', lhs: 'else_part', rhs: 'else stmt  |  ε', note: 'Dangling-else binds to nearest if' },
   { id: 'BL', lhs: 'block', rhs: '{ stmts }', note: 'Pushes new Env scope' },
-  { id: 'DC', lhs: 'decl', rhs: 'type id init_opt ;', note: 'init_opt → = expr | ε ; type → int | float | bool | char' },
+  { id: 'DC', lhs: 'decl', rhs: 'type id ;', note: 'type → int | float | bool | char' },
   { id: 'EX', lhs: 'expr', rhs: "E expr'" },
   { id: 'EXp', lhs: "expr'", rhs: 'relop E  |  ε', note: 'relop → < | <= | == | != | >= | >' },
   { id: 'E1', lhs: 'E', rhs: "T E'", note: 'Left recursion eliminated (Ch. 4.3.3)' },

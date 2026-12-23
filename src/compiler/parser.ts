@@ -434,10 +434,10 @@ export function parse(allTokens: Token[]): ParseResult {
     const start = cursor;
     const tok = peek();
 
-    // Declaration: type id init_opt ;   (init_opt → = expr | ε)
+    // Declaration: type id ;
     if (tok.category === 'type') {
       recordDerivation('stmt', ['decl'], 'stmt → decl');
-      const dStep = recordDerivation('decl', ['type', 'id', 'init_opt', ';'], 'decl → type id init_opt ;');
+      recordDerivation('decl', ['type', 'id', ';'], 'decl → type id ;');
       const typeNode = makeTerminal(tok, tok.lexeme);
       cursor++;
       let idNode: ParseNode;
@@ -459,39 +459,16 @@ export function parse(allTokens: Token[]): ParseResult {
           tokenEnd: cursor,
         };
       }
-
-      const declChildren: ParseNode[] = [typeNode, idNode];
-      const astChildren: AstNode[] = [
-        makeAst('id', 'leaf', [], start, { sublabel: idTok ? idTok.lexeme : '?', token: idTok }),
-      ];
-      let ruleUsed = 'decl → type id ;';
-
-      if (peek().lexeme === '=') {
-        ruleUsed = 'decl → type id = expr ;';
-        const initStep = recordDerivation('init_opt', ['=', 'expr'], 'init_opt → = expr');
-        const eqNode = makeTerminal(peek());
-        cursor++;
-        const rhs = parseExpr();
-        const initCst = makeNonTerminal('init_opt', 'init_opt → = expr', [eqNode, rhs.cst], start);
-        initStep.nodeId = initCst.id;
-        declChildren.push(initCst);
-        astChildren.push(rhs.ast);
-      } else {
-        const initStep = recordDerivation('init_opt', ['ε'], 'init_opt → ε');
-        const initCst = makeNonTerminal('init_opt', 'init_opt → ε', [makeEpsilon('init_opt → ε')], cursor);
-        initStep.nodeId = initCst.id;
-        declChildren.push(initCst);
-      }
-
       const semi = matchLexeme(';', `Variable declaration must end with ';'.`);
-      declChildren.push(semi);
-      const declCst = makeNonTerminal('decl', ruleUsed, declChildren, start);
-      dStep.nodeId = declCst.id;
+      const declCst = makeNonTerminal('decl', 'decl → type id ;', [typeNode, idNode, semi], start);
       const cst = makeNonTerminal('stmt', 'stmt → decl', [declCst], start);
-      const ast = makeAst('decl', 'decl', astChildren, start, {
-        sublabel: tok.lexeme,
-        rule: ruleUsed,
-      });
+      const ast = makeAst(
+        'decl',
+        'decl',
+        [makeAst('id', 'leaf', [], start, { sublabel: idTok ? idTok.lexeme : '?', token: idTok })],
+        start,
+        { sublabel: tok.lexeme, rule: 'decl → type id ;' },
+      );
       return { cst, ast };
     }
 
