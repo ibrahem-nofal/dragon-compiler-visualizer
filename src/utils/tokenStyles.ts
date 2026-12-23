@@ -1,35 +1,35 @@
 import { TokenCategory } from '../types/compiler';
 
 export const TOKEN_BADGE_STYLES: Record<TokenCategory, string> = {
-  id: 'bg-sky-500/15 text-sky-300 border-sky-500/30',
-  num: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-  float: 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30',
-  char: 'bg-teal-500/15 text-teal-300 border-teal-500/30',
-  bool: 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30',
-  type: 'bg-blue-500/15 text-blue-300 border-blue-500/30',
-  keyword: 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30',
-  relop: 'bg-cyan-500/15 text-cyan-200 border-cyan-500/30',
-  assign: 'bg-slate-700/60 text-slate-200 border-slate-600/60',
-  operator: 'bg-emerald-500/10 text-emerald-200 border-emerald-500/25',
-  punctuation: 'bg-slate-800/80 text-slate-400 border-slate-700/60',
-  eof: 'bg-slate-800/50 text-slate-500 border-slate-700/40',
-  error: 'bg-rose-500/15 text-rose-300 border-rose-500/40',
+  id: 'bg-tok-id-bg text-tok-id-fg border-tok-id-border',
+  num: 'bg-tok-num-bg text-tok-num-fg border-tok-num-border',
+  float: 'bg-tok-num-bg text-tok-num-fg border-tok-num-border',
+  char: 'bg-tok-char-bg text-tok-char-fg border-tok-char-border',
+  bool: 'bg-tok-bool-bg text-tok-bool-fg border-tok-bool-border',
+  type: 'bg-tok-type-bg text-tok-type-fg border-tok-type-border',
+  keyword: 'bg-tok-keyword-bg text-tok-keyword-fg border-tok-keyword-border',
+  relop: 'bg-tok-relop-bg text-tok-relop-fg border-tok-relop-border',
+  assign: 'bg-tok-assign-bg text-tok-assign-fg border-tok-assign-border',
+  operator: 'bg-tok-operator-bg text-tok-operator-fg border-tok-operator-border',
+  punctuation: 'bg-tok-punctuation-bg text-tok-punctuation-fg border-tok-punctuation-border',
+  eof: 'bg-tok-eof-bg text-tok-eof-fg border-tok-eof-border',
+  error: 'bg-tok-error-bg text-tok-error-fg border-tok-error-border',
 };
 
 export const TOKEN_TEXT_COLORS: Record<TokenCategory, string> = {
-  id: 'text-sky-300',
-  num: 'text-emerald-300',
-  float: 'text-emerald-300',
-  char: 'text-teal-300',
-  bool: 'text-cyan-300',
-  type: 'text-blue-400 font-medium',
-  keyword: 'text-indigo-300 font-medium',
-  relop: 'text-cyan-300',
-  assign: 'text-slate-200',
-  operator: 'text-emerald-300',
-  punctuation: 'text-slate-400',
-  eof: 'text-slate-500',
-  error: 'text-rose-400 underline decoration-wavy decoration-rose-500',
+  id: 'text-tok-id-fg',
+  num: 'text-tok-num-fg',
+  float: 'text-tok-num-fg',
+  char: 'text-tok-char-fg',
+  bool: 'text-tok-bool-fg',
+  type: 'text-tok-type-fg font-medium',
+  keyword: 'text-tok-keyword-fg font-medium',
+  relop: 'text-tok-relop-fg',
+  assign: 'text-tok-assign-fg',
+  operator: 'text-tok-operator-fg',
+  punctuation: 'text-tok-punctuation-fg',
+  eof: 'text-tok-eof-fg',
+  error: 'text-tok-error-fg underline decoration-wavy',
 };
 
 export function formatTokenPair(tokenName: string, attributeShort: string, lexeme: string): string {
@@ -40,4 +40,3 @@ export function formatTokenPair(tokenName: string, attributeShort: string, lexem
   if (tokenName === 'bool') return `<bool, ${lexeme}>`;
   return `<${lexeme}>`;
 }
-

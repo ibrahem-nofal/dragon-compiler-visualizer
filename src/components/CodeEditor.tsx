@@ -85,7 +85,7 @@ export function CodeEditor({
           pieces.push(<span key={`${keyPrefix}-t-${last}`}>{chunk}</span>);
         }
         pieces.push(
-          <span key={`${keyPrefix}-c-${m.index}`} className="text-slate-500 italic">
+          <span key={`${keyPrefix}-c-${m.index}`} className="text-muted italic">
             {m[0]}
           </span>,
         );
@@ -97,7 +97,7 @@ export function CodeEditor({
           highlightedRange && gapStart + last < highlightedRange.end && gapStart + text.length > highlightedRange.start;
         if (isInRange && highlightedRange) {
           pieces.push(
-            <span key={`${keyPrefix}-r`} className="bg-blue-500/25 text-blue-100 rounded-xs">
+            <span key={`${keyPrefix}-r`} className="bg-accent-soft text-ink rounded-control">
               {chunk}
             </span>,
           );
@@ -116,13 +116,13 @@ export function CodeEditor({
         tok.startOffset >= highlightedRange.start &&
         tok.endOffset <= highlightedRange.end;
 
-      const textClass = TOKEN_TEXT_COLORS[tok.category] ?? 'text-slate-200';
+      const textClass = TOKEN_TEXT_COLORS[tok.category] ?? 'text-ink';
       pieces.push(
         <span
           key={`tok-${tok.index}`}
           className={
             isHighlighted
-              ? 'bg-emerald-500/35 text-emerald-100 ring-1 ring-emerald-400/70 rounded-xs px-0'
+              ? 'bg-accent-soft text-accent-fg ring-1 ring-accent-border rounded-control px-0'
               : textClass
           }
         >
@@ -158,13 +158,13 @@ export function CodeEditor({
   };
 
   return (
-    <section className="flex flex-col h-full bg-[#0b101b] border-r border-slate-800/80 min-w-0">
+    <section className="flex flex-col h-full bg-card border-r border-border min-w-0">
       {/* Editor Header + Presets */}
-      <div className="h-11 shrink-0 px-3 border-b border-slate-800/80 flex items-center justify-between gap-2 bg-[#0d1320]">
+      <div className="h-11 shrink-0 px-3 border-b border-border flex items-center justify-between gap-2 bg-card">
         <div className="flex items-center gap-2 min-w-0">
-          <FileCode2 className="w-4 h-4 text-sky-400 shrink-0" />
-          <span className="text-xs font-medium text-slate-200 truncate">source.mini</span>
-          <span className="text-[10px] font-mono text-slate-500 hidden sm:inline">
+          <FileCode2 className="w-4 h-4 text-accent-fg shrink-0" />
+          <span className="text-xs font-medium text-ink-soft truncate">source.mini</span>
+          <span className="text-[10px] font-mono text-faint hidden sm:inline">
             {lines.length} ln · {source.length} ch
           </span>
         </div>
@@ -173,20 +173,20 @@ export function CodeEditor({
         <div className="relative">
           <button
             onClick={() => setPresetOpen((o) => !o)}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800/80 hover:bg-slate-800 border border-slate-700/70 text-slate-200 transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-control text-xs font-medium bg-sunken hover:bg-hover border border-border text-ink-soft transition-colors cursor-pointer"
           >
-            <Sparkles className="w-3 h-3 text-emerald-400" />
+            <Sparkles className="w-3 h-3 text-accent-fg" />
             <span className="truncate max-w-[140px]">
               {currentPreset ? currentPreset.name : 'Sample Presets'}
             </span>
-            <ChevronDown className="w-3 h-3 text-slate-400" />
+            <ChevronDown className="w-3 h-3 text-faint" />
           </button>
 
           {presetOpen && (
             <>
               <div className="fixed inset-0 z-20" onClick={() => setPresetOpen(false)} />
-              <div className="absolute right-0 mt-1.5 w-72 z-30 rounded-xl border border-slate-700/80 bg-[#0f172a] shadow-2xl shadow-black/60 p-1.5">
-                <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+              <div className="absolute right-0 mt-1.5 w-72 z-30 rounded-card border border-border bg-overlay shadow-pop p-1.5">
+                <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted">
                   Dragon Book Examples
                 </div>
                 {SAMPLE_PRESETS.map((preset) => (
@@ -196,17 +196,17 @@ export function CodeEditor({
                       onLoadPreset(preset);
                       setPresetOpen(false);
                     }}
-                    className={`w-full text-left px-2.5 py-2 rounded-lg transition-colors cursor-pointer ${
+                    className={`w-full text-left px-2.5 py-2 rounded-control transition-colors cursor-pointer ${
                       preset.id === currentPresetId
-                        ? 'bg-emerald-500/15 border border-emerald-500/30'
-                        : 'hover:bg-slate-800/80 border border-transparent'
+                        ? 'bg-accent-soft border border-accent-border'
+                        : 'hover:bg-hover border border-transparent'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-medium text-slate-100">{preset.name}</span>
-                      <span className="text-[10px] font-mono text-sky-400">{preset.chapter}</span>
+                      <span className="text-xs font-medium text-ink">{preset.name}</span>
+                      <span className="text-[10px] font-mono text-accent-fg">{preset.chapter}</span>
                     </div>
-                    <p className="text-[11px] text-slate-400 mt-0.5 line-clamp-2">{preset.description}</p>
+                    <p className="text-[11px] text-muted mt-0.5 line-clamp-2">{preset.description}</p>
                   </button>
                 ))}
               </div>
@@ -216,19 +216,19 @@ export function CodeEditor({
       </div>
 
       {/* Code Area */}
-      <div className="relative flex-1 flex overflow-hidden font-mono text-[13px] leading-6">
+      <div className="relative flex-1 flex overflow-hidden font-mono text-[13px] leading-6 bg-card">
         {/* Line Numbers */}
         <div
           ref={lineNumRef}
           aria-hidden="true"
-          className="w-11 shrink-0 py-3 pr-2.5 text-right select-none overflow-hidden bg-[#0a0f1a] border-r border-slate-800/60 text-slate-600"
+          className="w-11 shrink-0 py-3 pr-2.5 text-right select-none overflow-hidden bg-sunken border-r border-border text-faint"
         >
           {lines.map((_, i) => {
             const hasErr = errorLines.has(i + 1);
             return (
               <div
                 key={i}
-                className={`leading-6 ${hasErr ? 'text-rose-400 font-semibold' : ''}`}
+                className={`leading-6 ${hasErr ? 'text-danger font-semibold' : ''}`}
               >
                 {i + 1}
               </div>
@@ -241,7 +241,7 @@ export function CodeEditor({
           <pre
             ref={highlightRef}
             aria-hidden="true"
-            className="absolute inset-0 p-3 m-0 overflow-hidden whitespace-pre pointer-events-none font-mono text-[13px] leading-6 text-slate-200"
+            className="absolute inset-0 p-3 m-0 overflow-hidden whitespace-pre pointer-events-none font-mono text-[13px] leading-6 text-ink"
           >
             {renderedCode}
           </pre>
@@ -255,20 +255,20 @@ export function CodeEditor({
             autoCapitalize="off"
             autoComplete="off"
             autoCorrect="off"
-            className="absolute inset-0 w-full h-full p-3 m-0 bg-transparent text-transparent caret-emerald-400 resize-none outline-none overflow-auto whitespace-pre font-mono text-[13px] leading-6 selection:bg-blue-500/30"
+            className="absolute inset-0 w-full h-full p-3 m-0 bg-transparent text-transparent caret-accent resize-none outline-none overflow-auto whitespace-pre font-mono text-[13px] leading-6 selection:bg-selection"
           />
         </div>
       </div>
 
       {/* Control Bar: Compile / Step-Through */}
-      <div className="shrink-0 p-2.5 border-t border-slate-800/80 bg-[#0d1320] flex flex-wrap items-center justify-between gap-2">
+      <div className="shrink-0 p-2.5 border-t border-border bg-card flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           <button
             onClick={onRunAll}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer shadow-sm ${
+            className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-pill text-xs font-semibold transition-colors cursor-pointer shadow-control ${
               autoRunning
-                ? 'bg-rose-500 hover:bg-rose-400 text-white shadow-rose-950/60'
-                : 'bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-emerald-950/60'
+                ? 'bg-danger hover:bg-danger-hover text-accent-ink'
+                : 'bg-accent hover:bg-accent-hover text-accent-ink'
             }`}
             title={autoRunning ? 'Stop automatic run' : 'Walk through all phases step by step until Pipeline Summary'}
           >
@@ -277,7 +277,7 @@ export function CodeEditor({
           </button>
           <button
             onClick={onStepForward}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-blue-500/15 hover:bg-blue-500/25 border border-blue-500/35 text-blue-200 transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-control text-xs font-medium bg-accent-soft hover:bg-accent-soft-hover border border-accent-border text-accent-fg transition-colors cursor-pointer"
             title="Advance to next compiler step or phase"
           >
             <StepForward className="w-3.5 h-3.5" />
@@ -285,7 +285,7 @@ export function CodeEditor({
           </button>
           <button
             onClick={onReset}
-            className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-800/70 hover:bg-slate-800 border border-slate-700/70 text-slate-300 transition-colors cursor-pointer"
+            className="flex items-center gap-1 px-2 py-1.5 rounded-control text-xs font-medium bg-sunken hover:bg-hover border border-border text-ink-soft transition-colors cursor-pointer"
             title="Reset simulator state"
           >
             <RotateCcw className="w-3.5 h-3.5" />
@@ -297,7 +297,7 @@ export function CodeEditor({
             onChange={(e) => onChangeRunSpeed(Number(e.target.value))}
             aria-label="Run speed"
             title="Simulation speed"
-            className="px-2 py-1.5 rounded-lg text-xs font-mono bg-slate-900 border border-slate-700/80 text-emerald-300 outline-none focus:border-emerald-500/60 cursor-pointer"
+            className="px-2 py-1.5 rounded-control text-xs font-mono bg-sunken border border-border text-accent-fg outline-none focus:border-accent-fg cursor-pointer"
           >
             <option value={0.25}>0.25×</option>
             <option value={0.5}>0.5×</option>
@@ -312,7 +312,7 @@ export function CodeEditor({
           value={activePhase}
           onChange={(e) => onSelectPhase(e.target.value as PhaseId)}
           aria-label="Active compiler phase"
-          className="px-2 py-1.5 rounded-lg text-xs bg-slate-900 border border-slate-700/80 text-slate-200 outline-none focus:border-emerald-500/60 cursor-pointer"
+          className="px-2 py-1.5 rounded-control text-xs bg-sunken border border-border text-ink-soft outline-none focus:border-accent-fg cursor-pointer"
         >
           <option value="lexical">1. Lexical Analysis</option>
           <option value="symbol">2. Symbol Table</option>
@@ -324,4 +324,3 @@ export function CodeEditor({
     </section>
   );
 }
-

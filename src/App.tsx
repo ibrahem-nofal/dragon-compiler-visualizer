@@ -13,6 +13,12 @@ import { ConsolePanel } from './components/ConsolePanel';
 
 const PHASE_ORDER: PhaseId[] = ['lexical', 'symbol', 'syntax', 'pipeline'];
 
+type Theme = 'light' | 'dark';
+
+function getInitialTheme(): Theme {
+  return document.documentElement.classList.contains('dark') ? 'dark' : 'light';
+}
+
 function countTreeNodes(node: ParseNode | AstNode | null): number {
   if (!node) return 0;
   let total = 1;
@@ -35,6 +41,24 @@ export default function App() {
   const [activeLexStep, setActiveLexStep] = useState(0);
   const [activeSymbolStep, setActiveSymbolStep] = useState(0);
   const [activeSyntaxStep, setActiveSyntaxStep] = useState(0);
+  const [theme, setTheme] = useState<Theme>(getInitialTheme);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle('dark', theme === 'dark');
+    root.dataset.theme = theme;
+    root.style.colorScheme = theme;
+  }, [theme]);
+
+  const handleToggleTheme = () => {
+    const next: Theme = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    try {
+      window.localStorage.setItem('dragonlens-theme', next);
+    } catch {
+      // Storage may be unavailable; the toggle still works for this session.
+    }
+  };
 
   const result = useMemo(() => compileSource(source), [source]);
   const totalParseTreeNodes = useMemo(() => countTreeNodes(result.parseTree), [result.parseTree]);
@@ -220,7 +244,7 @@ export default function App() {
   };
 
   return (
-    <div className="h-screen w-screen flex flex-col overflow-hidden bg-[#090d16] text-slate-100 font-sans">
+    <div className="h-screen w-screen flex flex-col overflow-hidden bg-canvas text-ink font-sans">
       {/* Top Pipeline Bar */}
       <TopBar
         activePhase={activePhase}
@@ -229,6 +253,8 @@ export default function App() {
         warningCount={result.stats.warningCount}
         parseTimeMs={result.stats.parseTimeMs}
         stepMode={stepMode}
+        theme={theme}
+        onToggleTheme={handleToggleTheme}
       />
 
       {/* Split-Pane Main Workspace */}
@@ -257,7 +283,7 @@ export default function App() {
         {/* Right Panel: Visualization Stage */}
         <section
           key={activePhase}
-          className="lg:col-span-8 xl:col-span-8 min-h-0 h-full overflow-hidden bg-[#0a0f1a] animate-phase-enter"
+          className="lg:col-span-8 xl:col-span-8 min-h-0 h-full overflow-hidden bg-canvas animate-phase-enter"
         >
           {activePhase === 'lexical' && (
             <LexicalView

@@ -313,21 +313,21 @@ export function SyntaxView({
 
   const getNodeColors = (node: LayoutNode, isSelected: boolean) => {
     if (node.isError) {
-      return { fill: '#4c1d24', stroke: '#f43f5e', text: '#fecdd3' };
+      return { fill: 'var(--c-danger-soft)', stroke: 'var(--c-danger)', text: 'var(--c-danger)' };
     }
     if (isSelected) {
-      return { fill: '#064e3b', stroke: '#34d399', text: '#ecfdf5' };
+      return { fill: 'var(--c-accent)', stroke: 'var(--c-accent-hover)', text: 'var(--c-accent-ink)' };
     }
     if (node.kind === 'epsilon') {
-      return { fill: '#1e293b', stroke: '#475569', text: '#94a3b8' };
+      return { fill: 'var(--c-sunken)', stroke: 'var(--c-border-strong)', text: 'var(--c-muted)' };
     }
     if (node.kind === 'terminal' || node.kind === 'leaf') {
-      return { fill: '#0c2720', stroke: '#10b981', text: '#6ee7b7' };
+      return { fill: 'var(--c-ok-soft)', stroke: 'var(--c-ok)', text: 'var(--c-ok)' };
     }
     if (node.kind === 'op') {
-      return { fill: '#0d2238', stroke: '#38bdf8', text: '#bae6fd' };
+      return { fill: 'var(--c-info-soft)', stroke: 'var(--c-info)', text: 'var(--c-info)' };
     }
-    return { fill: '#0f1c33', stroke: '#3b82f6', text: '#e2e8f0' };
+    return { fill: 'var(--c-card)', stroke: 'var(--c-info)', text: 'var(--c-ink)' };
   };
 
   const derivedSliceText = useMemo(() => {
@@ -350,12 +350,12 @@ export function SyntaxView({
   return (
     <div className="h-full flex flex-col overflow-hidden">
       {/* Sub-header */}
-      <div className="shrink-0 px-4 py-2 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-2 bg-[#0b101b]">
-        <div className="flex items-center gap-1 bg-slate-900/80 border border-slate-800 rounded-lg p-0.5">
+      <div className="shrink-0 px-4 py-2 border-b border-border flex flex-wrap items-center justify-between gap-2 bg-card">
+        <div className="flex items-center gap-0.5 bg-sunken border border-border rounded-card p-0.5">
           <button
             onClick={() => setSubTab('tree')}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer transition-colors ${
-              subTab === 'tree' ? 'bg-slate-800 text-emerald-300' : 'text-slate-400 hover:text-slate-200'
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-control text-xs font-medium cursor-pointer transition-colors ${
+              subTab === 'tree' ? 'bg-card text-accent-fg shadow-control' : 'text-muted hover:text-ink'
             }`}
           >
             <GitFork className="w-3.5 h-3.5" />
@@ -363,8 +363,8 @@ export function SyntaxView({
           </button>
           <button
             onClick={() => setSubTab('derivation')}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer transition-colors ${
-              subTab === 'derivation' ? 'bg-slate-800 text-sky-300' : 'text-slate-400 hover:text-slate-200'
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-control text-xs font-medium cursor-pointer transition-colors ${
+              subTab === 'derivation' ? 'bg-card text-accent-fg shadow-control' : 'text-muted hover:text-ink'
             }`}
           >
             <ScrollText className="w-3.5 h-3.5" />
@@ -372,8 +372,8 @@ export function SyntaxView({
           </button>
           <button
             onClick={() => setSubTab('grammar')}
-            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium cursor-pointer transition-colors ${
-              subTab === 'grammar' ? 'bg-slate-800 text-blue-300' : 'text-slate-400 hover:text-slate-200'
+            className={`flex items-center gap-1.5 px-2.5 py-1 rounded-control text-xs font-medium cursor-pointer transition-colors ${
+              subTab === 'grammar' ? 'bg-card text-accent-fg shadow-control' : 'text-muted hover:text-ink'
             }`}
           >
             <BookOpen className="w-3.5 h-3.5" />
@@ -384,15 +384,15 @@ export function SyntaxView({
         {/* CST / AST toggle & zoom controls */}
         {subTab === 'tree' && (
           <div className="flex items-center gap-2">
-            <div className="flex items-center bg-slate-900/90 border border-slate-800 rounded-lg p-0.5 text-xs">
+            <div className="flex items-center bg-sunken border border-border rounded-card p-0.5 text-xs">
               <button
                 onClick={() => {
                   setTreeMode('cst');
                   setSelectedNodeId(null);
                   setCollapsed(new Set());
                 }}
-                className={`px-2 py-1 rounded-md font-medium cursor-pointer transition-colors ${
-                  treeMode === 'cst' ? 'bg-blue-500/20 text-blue-200 border border-blue-500/35' : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                className={`px-2 py-1 rounded-control font-medium cursor-pointer transition-colors border ${
+                  treeMode === 'cst' ? 'bg-accent-soft text-accent-fg border-accent-border' : 'text-muted hover:text-ink border-transparent'
                 }`}
               >
                 Parse Tree (CST)
@@ -403,8 +403,8 @@ export function SyntaxView({
                   setSelectedNodeId(null);
                   setCollapsed(new Set());
                 }}
-                className={`px-2 py-1 rounded-md font-medium cursor-pointer transition-colors ${
-                  treeMode === 'ast' ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-500/35' : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                className={`px-2 py-1 rounded-control font-medium cursor-pointer transition-colors border ${
+                  treeMode === 'ast' ? 'bg-ok-soft text-ok border-ok-border' : 'text-muted hover:text-ink border-transparent'
                 }`}
               >
                 AST
@@ -416,10 +416,10 @@ export function SyntaxView({
                 setIsPlaying(false);
                 onToggleStepMode(!stepMode);
               }}
-              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors cursor-pointer ${
+              className={`flex items-center gap-1.5 px-2.5 py-1 rounded-control text-xs font-medium border transition-colors cursor-pointer ${
                 stepMode
-                  ? 'bg-blue-500/20 border-blue-500/40 text-blue-200'
-                  : 'bg-slate-800/70 border-slate-700/70 text-slate-300 hover:bg-slate-800'
+                  ? 'bg-accent-soft border-accent-border text-accent-fg'
+                  : 'bg-card border-border text-ink-soft hover:bg-hover'
               }`}
               title="Step through tree derivation node by node"
             >
@@ -427,27 +427,27 @@ export function SyntaxView({
               Step Tree
             </button>
 
-            <div className="flex items-center gap-0.5 bg-slate-900/80 border border-slate-800 rounded-lg p-0.5">
+            <div className="flex items-center gap-0.5 bg-sunken border border-border rounded-control p-0.5">
               <button
                 onClick={() => setZoom((z) => Math.max(0.35, z - 0.12))}
-                className="p-1 text-slate-400 hover:text-slate-100 cursor-pointer"
+                className="p-1 text-muted hover:text-ink cursor-pointer"
                 title="Zoom out"
               >
                 <ZoomOut className="w-3.5 h-3.5" />
               </button>
-              <span className="text-[10px] font-mono text-slate-400 w-9 text-center">
+              <span className="text-[10px] font-mono text-muted w-9 text-center">
                 {Math.round(zoom * 100)}%
               </span>
               <button
                 onClick={() => setZoom((z) => Math.min(2.2, z + 0.12))}
-                className="p-1 text-slate-400 hover:text-slate-100 cursor-pointer"
+                className="p-1 text-muted hover:text-ink cursor-pointer"
                 title="Zoom in"
               >
                 <ZoomIn className="w-3.5 h-3.5" />
               </button>
               <button
                 onClick={resetView}
-                className="p-1 text-slate-400 hover:text-slate-100 cursor-pointer border-l border-slate-800 ml-0.5 pl-1.5"
+                className="p-1 text-muted hover:text-ink cursor-pointer border-l border-border ml-0.5 pl-1.5"
                 title="Reset view & expand all"
               >
                 <Maximize2 className="w-3.5 h-3.5" />
@@ -462,19 +462,19 @@ export function SyntaxView({
         <div className="flex-1 flex flex-col overflow-hidden relative">
           {/* Step-by-Step Tree Builder Bar */}
           {stepMode && totalTreeSteps > 0 && (
-            <div className="shrink-0 px-4 py-2.5 border-b border-blue-500/30 bg-[#0d1424] space-y-2">
+            <div className="shrink-0 px-4 py-2.5 border-b border-accent-border bg-tinted space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-2 text-xs min-w-0">
-                  <span className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/35">
+                  <span className="font-mono text-[10px] font-semibold px-1.5 py-0.5 rounded-control bg-card text-accent-fg border border-accent-border">
                     Node {clampedStep + 1}/{totalTreeSteps}
                   </span>
                   {newestNode && (
-                    <span className="font-mono text-emerald-300 font-semibold">
+                    <span className="font-mono text-ok font-semibold">
                       + {newestNode.label}
                     </span>
                   )}
                   {newestNode?.rule && (
-                    <span className="font-mono text-[11px] text-sky-300 bg-slate-900 px-1.5 py-0.5 rounded border border-slate-800">
+                    <span className="font-mono text-[11px] text-info bg-card px-1.5 py-0.5 rounded-control border border-border">
                       {newestNode.rule}
                     </span>
                   )}
@@ -486,7 +486,7 @@ export function SyntaxView({
                       setIsPlaying(false);
                       onChangeStep(0);
                     }}
-                    className="p-1 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-300 cursor-pointer"
+                    className="p-1 rounded-control bg-card hover:bg-hover border border-border text-ink-soft cursor-pointer"
                     title="Restart tree drawing"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
@@ -497,7 +497,7 @@ export function SyntaxView({
                       onChangeStep(Math.max(0, clampedStep - 1));
                     }}
                     disabled={clampedStep === 0}
-                    className="p-1 rounded-md bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 cursor-pointer"
+                    className="p-1 rounded-control bg-card hover:bg-hover border border-border disabled:opacity-40 text-ink-soft cursor-pointer"
                   >
                     <ChevronLeft className="w-3.5 h-3.5" />
                   </button>
@@ -506,7 +506,7 @@ export function SyntaxView({
                       if (clampedStep >= totalTreeSteps - 1) onChangeStep(0);
                       setIsPlaying((p) => !p);
                     }}
-                    className="flex items-center gap-1 px-2 py-1 rounded-md bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-medium cursor-pointer"
+                    className="flex items-center gap-1 px-3 py-1 rounded-pill bg-accent hover:bg-accent-hover text-accent-ink text-xs font-semibold cursor-pointer shadow-control"
                   >
                     {isPlaying ? <Pause className="w-3 h-3" /> : <Play className="w-3 h-3 fill-current" />}
                     {isPlaying ? 'Pause' : 'Draw'}
@@ -517,7 +517,7 @@ export function SyntaxView({
                       onChangeStep(Math.min(totalTreeSteps - 1, clampedStep + 1));
                     }}
                     disabled={clampedStep >= totalTreeSteps - 1}
-                    className="p-1 rounded-md bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-200 cursor-pointer"
+                    className="p-1 rounded-control bg-card hover:bg-hover border border-border disabled:opacity-40 text-ink-soft cursor-pointer"
                   >
                     <ChevronRight className="w-3.5 h-3.5" />
                   </button>
@@ -533,9 +533,9 @@ export function SyntaxView({
                     setIsPlaying(false);
                     onChangeStep(Number(e.target.value));
                   }}
-                  className="flex-1 accent-emerald-400 h-1.5 cursor-pointer"
+                  className="flex-1 accent-accent h-1.5 cursor-pointer"
                 />
-                <span className="font-mono text-[10px] text-slate-400 shrink-0">
+                <span className="font-mono text-[10px] text-muted shrink-0">
                   {Math.round(((clampedStep + 1) / totalTreeSteps) * 100)}% drawn
                 </span>
               </div>
@@ -544,20 +544,20 @@ export function SyntaxView({
 
           {/* Selected Node Inspector Strip */}
           {selectedNode && (
-            <div className="shrink-0 px-4 py-2 border-b border-emerald-500/25 bg-emerald-950/20 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="shrink-0 px-4 py-2 border-b border-border bg-ok-soft flex flex-wrap items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-2 min-w-0">
-                <ListTree className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                <span className="font-mono font-semibold text-emerald-200">{selectedNode.label}</span>
+                <ListTree className="w-3.5 h-3.5 text-ok shrink-0" />
+                <span className="font-mono font-semibold text-ok">{selectedNode.label}</span>
                 {selectedNode.rule && (
-                  <span className="font-mono text-[11px] px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-sky-300">
+                  <span className="font-mono text-[11px] px-2 py-0.5 rounded-control bg-card border border-border text-info">
                     {selectedNode.rule}
                   </span>
                 )}
               </div>
               {derivedSliceText && (
                 <div className="flex items-center gap-1.5 text-[11px] min-w-0">
-                  <span className="text-slate-400">Derives:</span>
-                  <code className="font-mono px-1.5 py-0.5 rounded bg-slate-900/90 border border-slate-800 text-emerald-300 truncate max-w-[280px]">
+                  <span className="text-muted">Derives:</span>
+                  <code className="font-mono px-1.5 py-0.5 rounded-control bg-card border border-border text-ok truncate max-w-[280px]">
                     {derivedSliceText}
                   </code>
                 </div>
@@ -566,9 +566,9 @@ export function SyntaxView({
           )}
 
           {/* SVG Interactive Canvas */}
-          <div className="flex-1 overflow-hidden bg-[#070b12] bg-dot-subtle relative">
+          <div className="flex-1 overflow-hidden bg-canvas bg-dot-subtle relative">
             {!activeRoot ? (
-              <div className="h-full flex items-center justify-center text-sm text-slate-500">
+              <div className="h-full flex items-center justify-center text-sm text-muted">
                 Enter valid code to visualize the {treeMode === 'cst' ? 'Parse Tree' : 'AST'}.
               </div>
             ) : (
@@ -589,7 +589,7 @@ export function SyntaxView({
                         key={`${from.id}-${to.id}`}
                         d={`M ${from.x + from.width / 2} ${from.y + NODE_HEIGHT / 2} C ${from.x + from.width / 2} ${(from.y + to.y) / 2}, ${to.x + to.width / 2} ${(from.y + to.y) / 2}, ${to.x + to.width / 2} ${to.y - NODE_HEIGHT / 2}`}
                         fill="none"
-                        stroke={isHighlighted ? '#34d399' : '#334155'}
+                        stroke={isHighlighted ? 'var(--c-accent-fg)' : 'var(--c-faint)'}
                         strokeWidth={isHighlighted ? 2 : 1.25}
                         opacity={isHighlighted ? 1 : 0.75}
                         className="tree-edge-path animate-edge-in"
@@ -638,7 +638,7 @@ export function SyntaxView({
                             x={node.width / 2}
                             y={32}
                             textAnchor="middle"
-                            fill="#94a3b8"
+                            fill="var(--c-muted)"
                             fontSize={10}
                             fontFamily="JetBrains Mono, monospace"
                           >
@@ -651,11 +651,11 @@ export function SyntaxView({
                             transform={`translate(${node.width / 2}, ${node.sublabel ? NODE_HEIGHT + 10 : NODE_HEIGHT})`}
                             onClick={(e) => toggleCollapse(node.id, e)}
                           >
-                            <circle r={7} fill="#0f172a" stroke="#475569" strokeWidth={1} />
+                            <circle r={7} fill="var(--c-card)" stroke="var(--c-border-strong)" strokeWidth={1} />
                             <text
                               y={3.5}
                               textAnchor="middle"
-                              fill="#cbd5e1"
+                              fill="var(--c-ink-soft)"
                               fontSize={10}
                               fontFamily="monospace"
                             >
@@ -676,20 +676,20 @@ export function SyntaxView({
             )}
 
             {/* Legend */}
-            <div className="absolute bottom-3 left-3 flex flex-wrap items-center gap-3 px-2.5 py-1.5 rounded-lg bg-[#0b101b]/90 border border-slate-800/80 text-[10px] text-slate-400 pointer-events-none">
+            <div className="absolute bottom-3 left-3 flex flex-wrap items-center gap-3 px-2.5 py-1.5 rounded-card bg-card border border-border text-[10px] text-muted pointer-events-none shadow-control">
               <span className="flex items-center gap-1">
-                <span className="w-2.5 h-2.5 rounded-sm bg-[#0f1c33] border border-blue-500" />
+                <span className="w-2.5 h-2.5 rounded-control bg-card border border-info" />
                 Non-terminal
               </span>
               <span className="flex items-center gap-1">
-                <span className="w-2.5 h-2.5 rounded-sm bg-[#0c2720] border border-emerald-500" />
+                <span className="w-2.5 h-2.5 rounded-control bg-ok-soft border border-ok" />
                 Terminal / Leaf
               </span>
               <span className="flex items-center gap-1">
-                <span className="w-2.5 h-2.5 rounded-sm bg-[#0d2238] border border-sky-400" />
+                <span className="w-2.5 h-2.5 rounded-control bg-info-soft border border-info" />
                 Operator (AST)
               </span>
-              <span className="hidden sm:inline text-slate-500">Drag to pan · Scroll to zoom · Click node to inspect</span>
+              <span className="hidden sm:inline text-faint">Drag to pan · Scroll to zoom · Click node to inspect</span>
             </div>
           </div>
         </div>
@@ -698,39 +698,39 @@ export function SyntaxView({
       {/* Derivation Trace Log */}
       {subTab === 'derivation' && (
         <div className="flex-1 overflow-y-auto p-4">
-          <div className="rounded-xl border border-slate-800/80 bg-[#0d1320] overflow-hidden">
-            <div className="px-3.5 py-2.5 border-b border-slate-800/80 flex items-center justify-between">
-              <h3 className="text-xs font-semibold text-slate-300 uppercase tracking-wider">
+          <div className="rounded-card border border-border bg-card overflow-hidden shadow-card">
+            <div className="px-3.5 py-2.5 border-b border-border flex items-center justify-between">
+              <h3 className="text-xs font-semibold text-ink-soft uppercase tracking-wider">
                 Leftmost Derivation Trace (LL(1) Predictive Parser)
               </h3>
-              <span className="text-[11px] text-slate-500">{derivation.length} steps</span>
+              <span className="text-[11px] text-faint">{derivation.length} steps</span>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
-                  <tr className="border-b border-slate-800/80 bg-slate-900/50 text-[11px] font-medium text-slate-400">
+                  <tr className="border-b border-border bg-sunken text-[11px] font-medium text-muted">
                     <th className="py-2 px-3 w-12">Step</th>
                     <th className="py-2 px-3">Lookahead</th>
                     <th className="py-2 px-3">Production Selected</th>
                     <th className="py-2 px-3">Leftmost Sentential Form</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/50 font-mono">
+                <tbody className="divide-y divide-border font-mono">
                   {derivation.map((d) => (
-                    <tr key={d.step} className="hover:bg-slate-800/40">
-                      <td className="py-1.5 px-3 text-slate-500">{d.step}</td>
+                    <tr key={d.step} className="hover:bg-hover">
+                      <td className="py-1.5 px-3 text-faint">{d.step}</td>
                       <td className="py-1.5 px-3">
-                        <span className="px-1.5 py-0.5 rounded bg-blue-500/15 text-blue-300 border border-blue-500/25 text-[11px]">
+                        <span className="px-1.5 py-0.5 rounded-control bg-info-soft text-info border border-info-border text-[11px]">
                           {d.lookahead}
                         </span>
                       </td>
-                      <td className="py-1.5 px-3 text-emerald-300 whitespace-nowrap">{d.production}</td>
-                      <td className="py-1.5 px-3 text-slate-300 text-[11px]">{d.sententialForm}</td>
+                      <td className="py-1.5 px-3 text-ok whitespace-nowrap">{d.production}</td>
+                      <td className="py-1.5 px-3 text-ink-soft text-[11px]">{d.sententialForm}</td>
                     </tr>
                   ))}
                   {derivation.length === 0 && (
                     <tr>
-                      <td colSpan={4} className="py-6 text-center text-slate-500 font-sans">
+                      <td colSpan={4} className="py-6 text-center text-faint font-sans">
                         No derivation steps recorded yet.
                       </td>
                     </tr>
@@ -747,28 +747,28 @@ export function SyntaxView({
         <div className="flex-1 overflow-y-auto p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="text-xs font-semibold text-slate-200 uppercase tracking-wider">
+              <h3 className="text-xs font-semibold text-ink uppercase tracking-wider">
                 Context-Free Grammar (Ch. 4.3.3 & 4.3.4)
               </h3>
-              <p className="text-[11px] text-slate-400 mt-0.5">
+              <p className="text-[11px] text-muted mt-0.5">
                 {grammarMode === 'll1'
                   ? 'Active LL(1)-friendly grammar used by the recursive-descent parser (left recursion eliminated).'
                   : 'Original left-recursive grammar from textbook — causes infinite recursion in top-down parsers.'}
               </p>
             </div>
-            <div className="flex items-center bg-slate-900 border border-slate-800 rounded-lg p-0.5 text-xs">
+            <div className="flex items-center bg-sunken border border-border rounded-card p-0.5 text-xs">
               <button
                 onClick={() => setGrammarMode('ll1')}
-                className={`px-2.5 py-1 rounded-md font-medium cursor-pointer transition-colors ${
-                  grammarMode === 'll1' ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-500/35' : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                className={`px-2.5 py-1 rounded-control font-medium cursor-pointer transition-colors border ${
+                  grammarMode === 'll1' ? 'bg-ok-soft text-ok border-ok-border' : 'text-muted hover:text-ink border-transparent'
                 }`}
               >
                 Transformed LL(1)
               </button>
               <button
                 onClick={() => setGrammarMode('leftrec')}
-                className={`px-2.5 py-1 rounded-md font-medium cursor-pointer transition-colors ${
-                  grammarMode === 'leftrec' ? 'bg-amber-500/20 text-amber-200 border border-amber-500/35' : 'text-slate-400 hover:text-slate-200 border border-transparent'
+                className={`px-2.5 py-1 rounded-control font-medium cursor-pointer transition-colors border ${
+                  grammarMode === 'leftrec' ? 'bg-warn-soft text-warn border-warn-border' : 'text-muted hover:text-ink border-transparent'
                 }`}
               >
                 Original Left-Recursive
@@ -776,25 +776,25 @@ export function SyntaxView({
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-800/80 bg-[#0d1320] divide-y divide-slate-800/60 overflow-hidden">
+          <div className="rounded-card border border-border bg-card divide-y divide-border overflow-hidden shadow-card">
             {activeGrammar.map((rule) => {
               const isHighlighted = selectedNode?.rule?.startsWith(`${rule.lhs} →`);
               return (
                 <div
                   key={rule.id}
                   className={`px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 font-mono text-xs ${
-                    isHighlighted ? 'bg-emerald-500/10' : 'hover:bg-slate-800/35'
+                    isHighlighted ? 'bg-ok-soft' : 'hover:bg-hover'
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <span className="text-[10px] text-slate-500 w-7">{rule.id}</span>
-                    <span className="text-sky-300 font-semibold w-20">{rule.lhs}</span>
-                    <span className="text-slate-500">→</span>
-                    <span className="text-emerald-200">{rule.rhs}</span>
+                    <span className="text-[10px] text-faint w-7">{rule.id}</span>
+                    <span className="text-info font-semibold w-20">{rule.lhs}</span>
+                    <span className="text-faint">→</span>
+                    <span className="text-ok">{rule.rhs}</span>
                   </div>
                   {rule.note && (
-                    <span className="font-sans text-[11px] text-slate-400 flex items-center gap-1">
-                      <ChevronRight className="w-3 h-3 text-slate-600" />
+                    <span className="font-sans text-[11px] text-muted flex items-center gap-1">
+                      <ChevronRight className="w-3 h-3 text-faint" />
                       {rule.note}
                     </span>
                   )}

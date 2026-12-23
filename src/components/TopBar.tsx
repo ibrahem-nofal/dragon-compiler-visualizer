@@ -1,4 +1,4 @@
-import { Activity, BookMarked, BookOpen, CheckCircle2, AlertCircle, Braces, GitFork, Layers, ScanLine } from 'lucide-react';
+import { Activity, BookMarked, BookOpen, CheckCircle2, AlertCircle, Braces, GitFork, Layers, Moon, ScanLine, Sun } from 'lucide-react';
 import { PhaseId } from '../types/compiler';
 
 interface TopBarProps {
@@ -8,6 +8,8 @@ interface TopBarProps {
   warningCount: number;
   parseTimeMs: number;
   stepMode: boolean;
+  theme: 'light' | 'dark';
+  onToggleTheme: () => void;
 }
 
 const PHASES: { id: PhaseId; label: string; short: string; ch: string; icon: typeof ScanLine }[] = [
@@ -25,29 +27,31 @@ export function TopBar({
   warningCount,
   parseTimeMs,
   stepMode,
+  theme,
+  onToggleTheme,
 }: TopBarProps) {
   const activeIdx = PHASES.findIndex((p) => p.id === activePhase);
 
   return (
-    <header className="h-14 shrink-0 border-b border-slate-800/80 bg-[#0b101b]/95 backdrop-blur px-4 flex items-center justify-between gap-4">
+    <header className="h-14 shrink-0 border-b border-border bg-card px-3 sm:px-4 flex items-center justify-between gap-3">
       {/* Brand */}
       <div className="flex items-center gap-2.5 shrink-0">
-        <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500/20 to-blue-500/20 border border-emerald-500/30 flex items-center justify-center">
-          <BookOpen className="w-4 h-4 text-emerald-400" />
+        <div className="w-8 h-8 rounded-card bg-accent-soft border border-accent-border flex items-center justify-center">
+          <BookOpen className="w-4 h-4 text-accent-fg" />
         </div>
         <div className="leading-tight">
           <div className="flex items-center gap-2">
-            <span className="font-semibold text-sm tracking-tight text-slate-100">DragonLens</span>
-            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-sky-300 border border-slate-700/70">
+            <span className="font-semibold text-sm tracking-tight text-ink">DragonLens</span>
+            <span className="text-[10px] font-mono px-1.5 py-0.5 rounded-control bg-sunken text-muted border border-border">
               Ch. 1–4
             </span>
           </div>
-          <p className="text-[11px] text-slate-400 hidden sm:block">Compiler Front-End Visualizer</p>
+          <p className="text-[11px] text-muted hidden sm:block">Compiler Front-End Visualizer</p>
         </div>
       </div>
 
       {/* Pipeline Progress Bar */}
-      <nav className="flex items-center gap-1 bg-slate-900/80 border border-slate-800 rounded-xl p-1 overflow-x-auto">
+      <nav className="flex items-center gap-0.5 bg-sunken border border-border rounded-card p-0.5 overflow-x-auto">
         {PHASES.map((phase, idx) => {
           const Icon = phase.icon;
           const isActive = phase.id === activePhase;
@@ -56,24 +60,28 @@ export function TopBar({
             <div key={phase.id} className="flex items-center">
               <button
                 onClick={() => onSelectPhase(phase.id)}
-                className={`group flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer whitespace-nowrap ${
+                className={`group flex items-center gap-1.5 px-2.5 py-1.5 rounded-control text-xs font-medium transition-colors cursor-pointer whitespace-nowrap border ${
                   isActive
-                    ? 'bg-gradient-to-r from-emerald-500/20 to-blue-500/20 text-white border border-emerald-500/40 shadow-sm shadow-emerald-950/50'
+                    ? 'bg-accent-soft text-accent-fg border-accent-border shadow-control'
                     : isCompleted
-                      ? 'text-emerald-300/90 hover:bg-slate-800/70 border border-transparent'
-                      : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60 border border-transparent'
+                      ? 'text-ink-soft hover:bg-hover border-transparent'
+                      : 'text-muted hover:text-ink hover:bg-hover border-transparent'
                 }`}
               >
                 <Icon
                   className={`w-3.5 h-3.5 ${
-                    isActive ? 'text-emerald-400' : isCompleted ? 'text-emerald-500' : 'text-slate-500 group-hover:text-slate-300'
+                    isActive
+                      ? 'text-accent-fg'
+                      : isCompleted
+                        ? 'text-ok'
+                        : 'text-faint group-hover:text-muted'
                   }`}
                 />
                 <span className="hidden md:inline">{phase.label}</span>
                 <span className="md:hidden">{phase.short}</span>
                 <span
                   className={`text-[10px] font-mono hidden xl:inline ${
-                    isActive ? 'text-sky-300' : 'text-slate-500'
+                    isActive ? 'text-accent-fg' : 'text-faint'
                   }`}
                 >
                   {phase.ch}
@@ -81,9 +89,7 @@ export function TopBar({
               </button>
               {idx < PHASES.length - 1 && (
                 <div
-                  className={`w-3 h-px mx-0.5 shrink-0 ${
-                    idx < activeIdx ? 'bg-emerald-500/60' : 'bg-slate-800'
-                  }`}
+                  className={`w-3 h-px mx-0.5 shrink-0 ${idx < activeIdx ? 'bg-ok' : 'bg-border'}`}
                 />
               )}
             </div>
@@ -91,28 +97,40 @@ export function TopBar({
         })}
       </nav>
 
-      {/* Status Pill */}
-      <div className="hidden lg:flex items-center gap-2 shrink-0 text-xs">
-        {stepMode && (
-          <span className="flex items-center gap-1.5 px-2 py-1 rounded-md bg-blue-500/15 border border-blue-500/30 text-blue-300 font-medium">
-            <Activity className="w-3 h-3 animate-pulse" />
-            Step Mode
-          </span>
-        )}
-        {errorCount > 0 ? (
-          <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-rose-500/15 border border-rose-500/30 text-rose-300 font-mono">
-            <AlertCircle className="w-3.5 h-3.5" />
-            {errorCount} {errorCount === 1 ? 'error' : 'errors'}
-          </span>
-        ) : (
-          <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-emerald-500/10 border border-emerald-500/25 text-emerald-300 font-mono">
-            <CheckCircle2 className="w-3.5 h-3.5" />
-            {warningCount > 0 ? `OK (${warningCount} warn)` : 'Ready'}
-          </span>
-        )}
-        <span className="text-[11px] font-mono text-slate-500 px-1.5">{parseTimeMs}ms</span>
+      {/* Status Pill + Theme Toggle */}
+      <div className="flex items-center gap-2 shrink-0">
+        <div className="hidden lg:flex items-center gap-2 text-xs">
+          {stepMode && (
+            <span className="flex items-center gap-1.5 px-2 py-1 rounded-control bg-info-soft border border-info-border text-info font-medium">
+              <Activity className="w-3 h-3 animate-pulse" />
+              Step Mode
+            </span>
+          )}
+          {errorCount > 0 ? (
+            <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-control bg-danger-soft border border-danger-border text-danger font-mono">
+              <AlertCircle className="w-3.5 h-3.5" />
+              {errorCount} {errorCount === 1 ? 'error' : 'errors'}
+            </span>
+          ) : (
+            <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-control bg-ok-soft border border-ok-border text-ok font-mono">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              {warningCount > 0 ? `OK (${warningCount} warn)` : 'Ready'}
+            </span>
+          )}
+          <span className="text-[11px] font-mono text-muted px-1.5">{parseTimeMs}ms</span>
+        </div>
+
+        <button
+          type="button"
+          onClick={onToggleTheme}
+          aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          aria-pressed={theme === 'dark'}
+          title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          className="w-8 h-8 shrink-0 rounded-control border border-border bg-sunken hover:bg-hover text-muted hover:text-ink flex items-center justify-center transition-colors cursor-pointer"
+        >
+          {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+        </button>
       </div>
     </header>
   );
 }
-

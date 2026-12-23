@@ -1,23 +1,392 @@
 @import "tailwindcss";
 
-@theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ============================================================
+   Design tokens — light theme (DESIGN.md)
+   ============================================================ */
+:root {
+  color-scheme: light;
+
+  /* Surfaces */
+  --c-canvas: #f6f7fb;
+  --c-card: #ffffff;
+  --c-tinted: #edefff;
+  --c-sunken: #f0f2f8;
+  --c-overlay: #ffffff;
+  --c-hover: #eef1f8;
+
+  /* Borders */
+  --c-border: #d9dde8;
+  --c-border-strong: #c2c9da;
+
+  /* Text */
+  --c-ink: #282e3e;
+  --c-ink-soft: #2e3856;
+  --c-muted: #586380;
+  --c-faint: #939bb4;
+
+  /* Accent — Iris Bolt */
+  --c-accent: #4255ff;
+  --c-accent-hover: #3446e8;
+  --c-accent-ink: #ffffff;
+  --c-accent-fg: #4255ff;
+  --c-accent-soft: #edefff;
+  --c-accent-soft-hover: #e2e6ff;
+  --c-accent-border: #b8c0ff;
+  --c-selection: rgba(66, 85, 255, 0.22);
+
+  /* Status — success */
+  --c-ok: #047857;
+  --c-ok-soft: #e6f7ef;
+  --c-ok-border: #a3e0c6;
+
+  /* Status — info */
+  --c-info: #1d4ed8;
+  --c-info-soft: #e8efff;
+  --c-info-border: #b9ccff;
+
+  /* Status — warning */
+  --c-warn: #92400e;
+  --c-warn-soft: #fdf3df;
+  --c-warn-border: #f0d18d;
+
+  /* Status — error / destructive */
+  --c-danger: #be123c;
+  --c-danger-hover: #a30f33;
+  --c-danger-soft: #ffe9ee;
+  --c-danger-border: #f4b6c3;
+
+  /* Token categories — badges & syntax highlighting (light) */
+  --tok-id-fg: #0369a1;
+  --tok-id-bg: #e3f4fd;
+  --tok-id-border: #a9d8f5;
+
+  --tok-num-fg: #047857;
+  --tok-num-bg: #e4f7ef;
+  --tok-num-border: #a3e0c6;
+
+  --tok-char-fg: #0f766e;
+  --tok-char-bg: #e2f6f3;
+  --tok-char-border: #a3ddd4;
+
+  --tok-bool-fg: #0e7490;
+  --tok-bool-bg: #e1f4f9;
+  --tok-bool-border: #a3dbe8;
+
+  --tok-type-fg: #1d4ed8;
+  --tok-type-bg: #e8efff;
+  --tok-type-border: #b9ccff;
+
+  --tok-keyword-fg: #4338ca;
+  --tok-keyword-bg: #ecebff;
+  --tok-keyword-border: #c3c0fa;
+
+  --tok-relop-fg: #155e75;
+  --tok-relop-bg: #e0f2f7;
+  --tok-relop-border: #a6d6e2;
+
+  --tok-assign-fg: #334155;
+  --tok-assign-bg: #eef1f6;
+  --tok-assign-border: #cbd5e1;
+
+  --tok-operator-fg: #047857;
+  --tok-operator-bg: #e3f7ef;
+  --tok-operator-border: #a5e0c5;
+
+  --tok-punctuation-fg: #475569;
+  --tok-punctuation-bg: #eef1f6;
+  --tok-punctuation-border: #cbd5e1;
+
+  --tok-eof-fg: #64748b;
+  --tok-eof-bg: #f0f2f8;
+  --tok-eof-border: #d9dde8;
+
+  --tok-error-fg: #be123c;
+  --tok-error-bg: #ffe9ee;
+  --tok-error-border: #f4b6c3;
+
+  /* Elevation */
+  --sh-card: 0 4px 16px 0 rgba(40, 46, 62, 0.1);
+  --sh-control: 0 2px 4px 0 rgba(40, 46, 62, 0.1);
+  --sh-pop: 0 12px 32px -8px rgba(40, 46, 62, 0.22);
+
+  /* Canvas textures & scrollbars */
+  --c-grid: rgba(40, 46, 62, 0.06);
+  --c-dot: rgba(88, 99, 128, 0.32);
+  --c-scroll-thumb: #cfd5e4;
+  --c-scroll-thumb-hover: #b3bcd2;
 }
 
+/* ============================================================
+   Design tokens — dark theme (derived, same identity)
+   ============================================================ */
+.dark {
+  color-scheme: dark;
+
+  /* Surfaces */
+  --c-canvas: #0f1220;
+  --c-card: #1a1f33;
+  --c-tinted: #232946;
+  --c-sunken: #141829;
+  --c-overlay: #1e243b;
+  --c-hover: #232946;
+
+  /* Borders */
+  --c-border: #323a59;
+  --c-border-strong: #46507a;
+
+  /* Text */
+  --c-ink: #f1f3fa;
+  --c-ink-soft: #d5daf0;
+  --c-muted: #a8b0cc;
+  --c-faint: #7e88a8;
+
+  /* Accent */
+  --c-accent: #4255ff;
+  --c-accent-hover: #5866ff;
+  --c-accent-ink: #ffffff;
+  --c-accent-fg: #8b96ff;
+  --c-accent-soft: #232946;
+  --c-accent-soft-hover: #2c335a;
+  --c-accent-border: #4653a8;
+  --c-selection: rgba(139, 150, 255, 0.3);
+
+  /* Status — success */
+  --c-ok: #6ee7b7;
+  --c-ok-soft: #14352f;
+  --c-ok-border: #2a6b57;
+
+  /* Status — info */
+  --c-info: #93b4ff;
+  --c-info-soft: #1b2b52;
+  --c-info-border: #3a55a0;
+
+  /* Status — warning */
+  --c-warn: #f5c66b;
+  --c-warn-soft: #3a2e15;
+  --c-warn-border: #7a5c24;
+
+  /* Status — error / destructive */
+  --c-danger: #fda4b4;
+  --c-danger-hover: #ff8fa3;
+  --c-danger-soft: #3b1d29;
+  --c-danger-border: #7e3549;
+
+  /* Token categories — badges & syntax highlighting (dark) */
+  --tok-id-fg: #8bd3ff;
+  --tok-id-bg: #123049;
+  --tok-id-border: #24587d;
+
+  --tok-num-fg: #7fe3b6;
+  --tok-num-bg: #13362d;
+  --tok-num-border: #266b55;
+
+  --tok-char-fg: #74e0d2;
+  --tok-char-bg: #123733;
+  --tok-char-border: #246a63;
+
+  --tok-bool-fg: #86d9ef;
+  --tok-bool-bg: #12303c;
+  --tok-bool-border: #26606f;
+
+  --tok-type-fg: #9bb8ff;
+  --tok-type-bg: #1b2b52;
+  --tok-type-border: #3a55a0;
+
+  --tok-keyword-fg: #c0b8ff;
+  --tok-keyword-bg: #2a2856;
+  --tok-keyword-border: #4f4a9c;
+
+  --tok-relop-fg: #7fd9e8;
+  --tok-relop-bg: #14323a;
+  --tok-relop-border: #28626f;
+
+  --tok-assign-fg: #d5daf0;
+  --tok-assign-bg: #252c46;
+  --tok-assign-border: #3f4a72;
+
+  --tok-operator-fg: #7fe3b6;
+  --tok-operator-bg: #14352f;
+  --tok-operator-border: #2a6b57;
+
+  --tok-punctuation-fg: #a8b0cc;
+  --tok-punctuation-bg: #1f253d;
+  --tok-punctuation-border: #353f63;
+
+  --tok-eof-fg: #8b93b0;
+  --tok-eof-bg: #1a2036;
+  --tok-eof-border: #2c3452;
+
+  --tok-error-fg: #fda4b4;
+  --tok-error-bg: #3b1d29;
+  --tok-error-border: #7e3549;
+
+  /* Elevation */
+  --sh-card: 0 4px 16px 0 rgba(0, 0, 0, 0.35);
+  --sh-control: 0 2px 4px 0 rgba(0, 0, 0, 0.3);
+  --sh-pop: 0 16px 40px -8px rgba(0, 0, 0, 0.6);
+
+  /* Canvas textures & scrollbars */
+  --c-grid: rgba(168, 176, 204, 0.08);
+  --c-dot: rgba(168, 176, 204, 0.28);
+  --c-scroll-thumb: #323a59;
+  --c-scroll-thumb-hover: #46507a;
+}
+
+/* ============================================================
+   Tailwind theme mapping — semantic utilities
+   ============================================================ */
+@theme inline {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Radii: 4px controls, 8px cards, 200px pills */
+  --radius-control: 4px;
+  --radius-card: 8px;
+  --radius-pill: 200px;
+
+  --shadow-card: var(--sh-card);
+  --shadow-control: var(--sh-control);
+  --shadow-pop: var(--sh-pop);
+
+  /* Surfaces */
+  --color-canvas: var(--c-canvas);
+  --color-card: var(--c-card);
+  --color-tinted: var(--c-tinted);
+  --color-sunken: var(--c-sunken);
+  --color-overlay: var(--c-overlay);
+  --color-hover: var(--c-hover);
+
+  /* Borders */
+  --color-border: var(--c-border);
+  --color-border-strong: var(--c-border-strong);
+
+  /* Text */
+  --color-ink: var(--c-ink);
+  --color-ink-soft: var(--c-ink-soft);
+  --color-muted: var(--c-muted);
+  --color-faint: var(--c-faint);
+
+  /* Accent */
+  --color-accent: var(--c-accent);
+  --color-accent-hover: var(--c-accent-hover);
+  --color-accent-ink: var(--c-accent-ink);
+  --color-accent-fg: var(--c-accent-fg);
+  --color-accent-soft: var(--c-accent-soft);
+  --color-accent-soft-hover: var(--c-accent-soft-hover);
+  --color-accent-border: var(--c-accent-border);
+  --color-selection: var(--c-selection);
+
+  /* Status */
+  --color-ok: var(--c-ok);
+  --color-ok-soft: var(--c-ok-soft);
+  --color-ok-border: var(--c-ok-border);
+
+  --color-info: var(--c-info);
+  --color-info-soft: var(--c-info-soft);
+  --color-info-border: var(--c-info-border);
+
+  --color-warn: var(--c-warn);
+  --color-warn-soft: var(--c-warn-soft);
+  --color-warn-border: var(--c-warn-border);
+
+  --color-danger: var(--c-danger);
+  --color-danger-hover: var(--c-danger-hover);
+  --color-danger-soft: var(--c-danger-soft);
+  --color-danger-border: var(--c-danger-border);
+
+  /* Token categories — id */
+  --color-tok-id-fg: var(--tok-id-fg);
+  --color-tok-id-bg: var(--tok-id-bg);
+  --color-tok-id-border: var(--tok-id-border);
+
+  /* Token categories — num / float */
+  --color-tok-num-fg: var(--tok-num-fg);
+  --color-tok-num-bg: var(--tok-num-bg);
+  --color-tok-num-border: var(--tok-num-border);
+
+  /* Token categories — char */
+  --color-tok-char-fg: var(--tok-char-fg);
+  --color-tok-char-bg: var(--tok-char-bg);
+  --color-tok-char-border: var(--tok-char-border);
+
+  /* Token categories — bool */
+  --color-tok-bool-fg: var(--tok-bool-fg);
+  --color-tok-bool-bg: var(--tok-bool-bg);
+  --color-tok-bool-border: var(--tok-bool-border);
+
+  /* Token categories — type */
+  --color-tok-type-fg: var(--tok-type-fg);
+  --color-tok-type-bg: var(--tok-type-bg);
+  --color-tok-type-border: var(--tok-type-border);
+
+  /* Token categories — keyword */
+  --color-tok-keyword-fg: var(--tok-keyword-fg);
+  --color-tok-keyword-bg: var(--tok-keyword-bg);
+  --color-tok-keyword-border: var(--tok-keyword-border);
+
+  /* Token categories — relop */
+  --color-tok-relop-fg: var(--tok-relop-fg);
+  --color-tok-relop-bg: var(--tok-relop-bg);
+  --color-tok-relop-border: var(--tok-relop-border);
+
+  /* Token categories — assign */
+  --color-tok-assign-fg: var(--tok-assign-fg);
+  --color-tok-assign-bg: var(--tok-assign-bg);
+  --color-tok-assign-border: var(--tok-assign-border);
+
+  /* Token categories — operator */
+  --color-tok-operator-fg: var(--tok-operator-fg);
+  --color-tok-operator-bg: var(--tok-operator-bg);
+  --color-tok-operator-border: var(--tok-operator-border);
+
+  /* Token categories — punctuation */
+  --color-tok-punctuation-fg: var(--tok-punctuation-fg);
+  --color-tok-punctuation-bg: var(--tok-punctuation-bg);
+  --color-tok-punctuation-border: var(--tok-punctuation-border);
+
+  /* Token categories — eof */
+  --color-tok-eof-fg: var(--tok-eof-fg);
+  --color-tok-eof-bg: var(--tok-eof-bg);
+  --color-tok-eof-border: var(--tok-eof-border);
+
+  /* Token categories — error */
+  --color-tok-error-fg: var(--tok-error-fg);
+  --color-tok-error-bg: var(--tok-error-bg);
+  --color-tok-error-border: var(--tok-error-border);
+}
+
+/* ============================================================
+   Base
+   ============================================================ */
 @layer base {
   html,
   body,
   #root {
     height: 100%;
     overflow: hidden;
-    background-color: #090d16;
-    color: #e2e8f0;
+  }
+
+  html {
+    background-color: var(--c-canvas);
+  }
+
+  body {
+    background-color: var(--c-canvas);
+    color: var(--c-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background-color: var(--c-accent-soft);
+    color: var(--c-accent-fg);
   }
 
   * {
     scrollbar-width: thin;
-    scrollbar-color: #1e293b transparent;
+    scrollbar-color: var(--c-scroll-thumb) transparent;
   }
 
   *::-webkit-scrollbar {
@@ -30,24 +399,24 @@
   }
 
   *::-webkit-scrollbar-thumb {
-    background-color: #1e293b;
+    background-color: var(--c-scroll-thumb);
     border-radius: 9999px;
   }
 
   *::-webkit-scrollbar-thumb:hover {
-    background-color: #334155;
+    background-color: var(--c-scroll-thumb-hover);
   }
 }
 
 .bg-grid-subtle {
   background-image:
-    linear-gradient(to right, rgba(30, 41, 59, 0.35) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(30, 41, 59, 0.35) 1px, transparent 1px);
+    linear-gradient(to right, var(--c-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--c-grid) 1px, transparent 1px);
   background-size: 24px 24px;
 }
 
 .bg-dot-subtle {
-  background-image: radial-gradient(rgba(51, 65, 85, 0.55) 1px, transparent 1px);
+  background-image: radial-gradient(var(--c-dot) 1px, transparent 1px);
   background-size: 20px 20px;
 }
 
@@ -105,4 +474,3 @@
 .tree-node-rect {
   transition: fill 240ms ease-out, stroke 240ms ease-out, stroke-width 200ms ease-out;
 }
-
